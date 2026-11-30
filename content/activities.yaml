@@ -565,3 +565,259 @@
   safety_notes: Espacio despejado y supervisión.
   evidence_label: recomendacion_oficial
   sources: [{ slug: oms-2020 }]
+
+- slug: cucu-tras-la-manta
+  title: Cucú con la manta
+  summary: Taparse la cara con una manta y aparecer diciendo "¡acá estoy!".
+  objective: Vínculo, turnos y entender que las cosas siguen ahí aunque no se vean.
+  age_min_months: 6
+  age_max_months: 18
+  duration_min: 5
+  participants_max: 2
+  cost_level: free
+  space: small_indoor
+  categories: [vinculo, juego_social]
+  materials: [Una manta liviana o un pañuelo]
+  steps:
+    - Sentate frente al bebé, a su altura.
+    - Tapate la cara con la manta y preguntá "¿dónde está mamá?" (o papá).
+    - Destapate de golpe y decí "¡acá estoy!" con una sonrisa.
+    - Repetí varias veces y esperá su risa antes de seguir.
+    - Cuando se anime, dejá que sea el bebé quien se tape.
+  variants: [Esconder un juguete debajo de la manta para que lo encuentre.]
+  safety_notes: Nunca dejes la manta sobre la cara del bebé ni cerca mientras duerme.
+  evidence_label: propuesta_proyecto
+
+- slug: canciones-con-gestos
+  title: Canciones con gestos
+  summary: Cantar canciones cortas haciendo los movimientos con las manos.
+  objective: Lenguaje, ritmo e imitación.
+  age_min_months: 6
+  age_max_months: 36
+  duration_min: 5
+  cost_level: free
+  space: small_indoor
+  categories: [lenguaje, vinculo]
+  steps:
+    - Elegí una canción corta que sepas (por ejemplo "Saco una manito").
+    - Cantala despacio, haciendo un gesto para cada parte.
+    - Hacé una pausa antes de la última palabra para que la complete.
+    - Repetila varias veces, siempre igual.
+    - Festejá cada vez que imite un gesto.
+  variants: [Inventar una canción con su nombre.]
+  evidence_label: propuesta_proyecto
+
+- slug: torre-de-vasos
+  title: Torre de vasos para derribar
+  summary: Apilar vasos de plástico y dejar que el bebé la tire abajo.
+  objective: Coordinación ojo-mano y causa y efecto.
+  age_min_months: 9
+  age_max_months: 30
+  duration_min: 10
+  cost_level: free
+  space: small_indoor
+  categories: [exploracion, movimiento]
+  materials: [Vasos o recipientes de plástico]
+  steps:
+    - Sentate en el piso con el bebé y los vasos.
+    - Apilá tres o cuatro vasos formando una torre.
+    - Dejá que la derribe con la mano.
+    - Contá en voz alta mientras la vuelven a armar juntos.
+    - Cuando pueda, que ponga un vaso arriba de otro.
+  variants: [Meter un vaso adentro de otro, de más grande a más chico.]
+  safety_notes: Solo vasos de plástico enteros, sin bordes rotos.
+  evidence_label: propuesta_proyecto
+
+- slug: camino-de-almohadones
+  title: Camino de almohadones para gatear
+  summary: Un caminito de almohadones en el piso para gatear, trepar y pasar por arriba.
+  objective: Fuerza, equilibrio y movimiento libre (motricidad gruesa).
+  age_min_months: 6
+  age_max_months: 24
+  duration_min: 10
+  participants_max: 2
+  cost_level: free
+  space: small_indoor
+  categories: [movimiento]
+  materials: [Almohadones, Una manta, Un juguete que le guste]
+  steps:
+    - Extendé la manta y poné los almohadones en fila.
+    - Dejá el juguete al final del camino.
+    - Llamalo desde el otro lado para que gatee hacia vos.
+    - Acompañalo cuando tenga que pasar por arriba de un almohadón.
+    - Festejá cuando llegue al juguete.
+  accessibility_notes: [Si todavía no gatea, que se arrastre boca abajo sobre la manta.]
+  safety_notes: Siempre con un adulto al lado. Lejos de escaleras y muebles con puntas.
+  evidence_label: propuesta_proyecto
+  sources: [{ slug: oms-2019 }]
+
+- slug: arrullo-para-dormir
+  title: Arrullo antes de dormir
+  summary: Los mismos pasos cada noche para que el bebé se prepare para dormir.
+  objective: Ayudar al bebé a reconocer que llega la hora de dormir.
+  age_min_months: 0
+  age_max_months: 24
+  duration_min: 15
+  participants_max: 2
+  cost_level: free
+  space: small_indoor
+  categories: [calma, vinculo]
+  steps:
+    - Bajá la luz y apagá la tele y el celular.
+    - Cambiale el pañal y ponele la ropa de dormir.
+    - Mecelo en brazos cantando bajito siempre la misma canción.
+    - Acostalo boca arriba en su cuna, todavía despierto si se puede.
+  safety_notes: Para dormir, siempre boca arriba, en una superficie firme y sin almohadas ni peluches.
+  evidence_label: propuesta_proyecto
+
+- slug: fuerte-con-sabanas
+  title: Fuerte con sábanas y sillas
+  summary: Construir una carpa con sábanas y sillas para jugar adentro.
+  objective: Planificar, construir en equipo y jugar a imaginar.
+  age_min_months: 72
+  age_max_months: 143
+  duration_min: 30
+  participants_min: 2
+  cost_level: free
+  space: indoor
+  categories: [creatividad, juego_social]
+  materials: [Sábanas viejas, Sillas, Broches de ropa, Almohadones]
+  steps:
+    - Pongan dos sillas separadas, con los respaldos enfrentados.
+    - Tiendan una sábana por arriba como techo.
+    - Sujeten las puntas con broches.
+    - Pongan almohadones adentro para sentarse.
+    - Inventen para qué es el fuerte (una nave, una cueva, un campamento).
+  variants: [Leer un libro con linterna adentro del fuerte.]
+  safety_notes: Sillas firmes y sin subirse arriba. Nada de lámparas calientes debajo de la sábana.
+  evidence_label: propuesta_proyecto
+
+- slug: mapa-del-barrio
+  title: Mapa del barrio
+  summary: Caminar unas cuadras y dibujar juntos el mapa de lo que ven.
+  objective: Orientarse, observar y ganar autonomía para moverse por el barrio.
+  age_min_months: 108
+  age_max_months: 143
+  duration_min: 40
+  participants_min: 2
+  cost_level: free
+  space: outdoor
+  categories: [exploracion, autonomia, movimiento]
+  materials: [Hoja grande, Lápiz]
+  steps:
+    - Dibujen la casa en el medio de la hoja.
+    - Salgan a caminar dos o tres cuadras.
+    - En cada esquina, paren y miren qué hay (una plaza, un almacén, un árbol grande).
+    - De vuelta en casa, dibujen las calles y los lugares.
+    - La próxima vez, que el chico guíe el camino mirando el mapa.
+  safety_notes: Siempre con un adulto. Repasen juntos cómo cruzar la calle.
+  evidence_label: propuesta_proyecto
+
+- slug: inventar-un-juego-de-mesa
+  title: Inventar un juego de mesa
+  summary: Crear un tablero con casilleros, reglas propias y jugarlo en familia.
+  objective: Creatividad, planificar reglas y aceptar ganar o perder.
+  age_min_months: 96
+  age_max_months: 180
+  duration_min: 45
+  participants_min: 2
+  cost_level: free
+  space: small_indoor
+  categories: [creatividad, juego_social]
+  materials: [Cartón o una hoja grande, Marcadores, Un dado, Tapitas como fichas]
+  steps:
+    - Dibujen un camino de casilleros desde la salida hasta la llegada.
+    - Marquen algunos casilleros especiales (avanzar, retroceder, perder un turno).
+    - Escriban tres o cuatro reglas cortas.
+    - Elijan una tapita cada uno como ficha.
+    - Jueguen una partida y cambien las reglas que no funcionen.
+  evidence_label: propuesta_proyecto
+
+- slug: avioncitos-de-papel
+  title: Avioncitos de papel
+  summary: Plegar aviones de papel, lanzarlos y medir cuál llega más lejos.
+  objective: Probar, medir y mejorar un diseño.
+  age_min_months: 84
+  age_max_months: 143
+  duration_min: 20
+  participants_min: 2
+  cost_level: free
+  space: indoor
+  categories: [exploracion, creatividad]
+  materials: [Hojas de papel, Cinta de papel para marcar]
+  steps:
+    - Cada uno pliega un avión de papel a su manera.
+    - Marquen con cinta una línea de salida en el piso.
+    - Lancen los aviones de a uno desde la línea.
+    - Midan con pasos hasta dónde llegó cada uno.
+    - Cambien algo del avión y vuelvan a probar.
+  variants: [Hacerlo en el patio o la plaza para tener más espacio.]
+  safety_notes: No apuntar a la cara de nadie.
+  evidence_label: propuesta_proyecto
+
+- slug: cena-a-cargo-del-adolescente
+  title: Cena a cargo del adolescente
+  summary: Una noche por semana, el adolescente elige y cocina la cena con ayuda.
+  objective: Autonomía, organización y reconocimiento en la familia.
+  age_min_months: 144
+  age_max_months: 215
+  duration_min: 60
+  participants_min: 2
+  cost_level: low
+  space: indoor
+  categories: [autonomia, vinculo]
+  materials: [Ingredientes de una receta simple]
+  steps:
+    - Elijan juntos el día de la semana.
+    - Que el adolescente elija una receta simple.
+    - Hagan juntos la lista de lo que hace falta.
+    - Que cocine, y el adulto ayuda solo si se lo pide.
+    - Coman juntos y agradezcan la cena.
+  variants: [Cocinar a dúo con un hermano o una hermana.]
+  safety_notes: Repasen el uso seguro de la hornalla y los cuchillos antes de empezar.
+  evidence_label: propuesta_proyecto
+
+- slug: entrenamiento-en-casa
+  title: Entrenamiento en casa en familia
+  summary: Una rutina corta de ejercicios con el peso del cuerpo, sin aparatos.
+  objective: Sumar actividad física intensa y ejercicios de fuerza.
+  age_min_months: 144
+  age_max_months: 215
+  duration_min: 20
+  participants_min: 2
+  cost_level: free
+  space: small_indoor
+  categories: [movimiento, vinculo]
+  materials: [Una toalla o colchoneta]
+  steps:
+    - Entren en calor trotando en el lugar un par de minutos.
+    - Hagan diez sentadillas.
+    - Hagan diez saltos abriendo brazos y piernas.
+    - Sostengan una plancha mientras cuentan hasta veinte.
+    - Repitan la serie dos o tres veces y terminen estirando.
+  variants: [Que el adolescente arme la rutina de la próxima vez.]
+  accessibility_notes: [La plancha se puede hacer con las rodillas apoyadas.]
+  safety_notes: Empiecen suave, tomen agua y frenen si algo duele.
+  evidence_label: recomendacion_oficial
+  sources: [{ slug: oms-2020 }, { slug: canada-24h }]
+
+- slug: celular-a-cargar-fuera-del-cuarto
+  title: El celular carga fuera del cuarto
+  summary: A la noche, todos los celulares de la casa duermen en la cocina o el living.
+  objective: Dormir mejor y sin interrupciones.
+  age_min_months: 132
+  age_max_months: 215
+  duration_min: 5
+  participants_min: 2
+  cost_level: free
+  space: small_indoor
+  categories: [calma, autonomia]
+  materials: [Un enchufe o una zapatilla fuera de los dormitorios]
+  steps:
+    - Elijan juntos un lugar de carga fuera de los cuartos.
+    - Acuerden una hora para dejar los celulares, adultos incluidos.
+    - A esa hora, cada uno deja el suyo cargando.
+    - Usen un despertador común si hace falta.
+    - Antes de dormir, lean o escuchen música sin pantalla.
+  evidence_label: recomendacion_oficial
+  sources: [{ slug: sap-2023 }, { slug: carter-2016 }]

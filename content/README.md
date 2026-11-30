@@ -5,7 +5,7 @@ Todo el contenido del proyecto en texto, revisable como el código.
 | Archivo o carpeta | Qué hay                                                                          |
 | ----------------- | -------------------------------------------------------------------------------- |
 | `library/`        | Etapas por edad, fichas de situaciones difíciles y "cuándo consultar" (Markdown) |
-| `activities.yaml` | Las 30 actividades: pasos, edades, duración, costo, espacio y fuentes            |
+| `activities.yaml` | Las 42 actividades: pasos, edades, duración, costo, espacio y fuentes            |
 | `sources.yaml`    | Las 22 fuentes (OMS, SAP, AAP, estudios) con su tipo y verificación              |
 | `questionnaires/` | Cuestionarios: `habitos` (completa), `chequeo` (1 minuto) y `tema-*`             |
 
