@@ -706,6 +706,40 @@
   - Queda probar en el celular lo anotado en "A verificar en el celular" del backlog.
 - **Estado.** Aceptada.
 
+### ADR-039 · Cambios en vivo con Supabase Realtime
+
+- **Fecha.** 30/11/2026.
+- **Contexto.** El profe pidió que los cambios se vean solos, sin recargar: una actividad publicada
+  desde Administración aparece en la lista de una familia que la tiene abierta, y lo que marca un
+  adulto lo ve otro de la misma familia.
+- **Decisión.**
+  1. **Publicación** (`20261130000100_realtime.sql`): se agregan a `supabase_realtime` el catálogo
+     (`activities`, `content_items`) y lo de la familia (`family_plans`, `plan_items`,
+     `activity_logs`, `saved_activities`, `family_members`, `follow_up_goals`,
+     `goal_progress_entries`). Es idempotente y no hace nada si la publicación no existe (PGlite).
+  2. **Realtime respeta RLS**: cada persona recibe solo cambios de filas que ya puede leer. No se
+     abre ningún permiso nuevo.
+  3. **Los eventos solo invalidan** (`features/realtime/RealtimeSync.tsx`): no se usa el contenido
+     del evento; se invalidan las queryKeys afectadas (`invalidation.ts`, función pura con pruebas)
+     y TanStack Query vuelve a pedir los datos con las mismas consultas de siempre. Los cambios
+     cercanos se agrupan (300 ms).
+  4. **Canales:** el catálogo, siempre (anon también); la familia, solo con sesión y filtrado por
+     `family_id` de la familia activa. Se cierran al salir, al cambiar de familia y al desmontar.
+  5. **Al volver a la app** (celular), `focusManager` con `AppState` refresca lo vencido. En web
+     TanStack Query ya lo hace con el foco de la pestaña.
+- **Alternativas descartadas:**
+  - Recargar cada N segundos: más consultas y cambios que tardan.
+  - Aplicar el contenido del evento al caché: duplica la lógica de cada consulta y los borrados
+    llegan sin datos.
+- **Consecuencias.**
+  - Si Realtime falla, la app funciona igual y refresca al volver o con "Reintentar".
+  - Realtime no filtra los borrados (ni por RLS ni por `family_id`): llegan a quien escuche la
+    tabla, pero solo con la clave primaria (UUID; en `saved_activities`, familia y actividad). Se
+    acepta: no expone datos de contenido.
+  - Falta probarlo en dos dispositivos contra la demo y conectar `onlineManager` en el celular
+    (necesita `@react-native-community/netinfo`).
+- **Estado.** Aceptada.
+
 ---
 
 ## Decisiones pendientes de validación externa

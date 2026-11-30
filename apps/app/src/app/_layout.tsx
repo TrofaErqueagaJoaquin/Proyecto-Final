@@ -17,6 +17,7 @@ import { signInAgain } from '@/features/auth/signOut';
 import { ActivityFlowProvider } from '@/features/library/ActivityFlow';
 import { OverlayQueueProvider } from '@/ui/OverlayQueue';
 import { DemoBanner } from '@/features/demo/DemoBanner';
+import { RealtimeSync } from '@/features/realtime/RealtimeSync';
 import { queryClient } from '@/lib/query';
 import { SignInAgainProvider, ThemeProvider, useTheme } from '@/ui';
 
@@ -67,6 +68,8 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
+          {/* Cambios en vivo: refresca lo que cambió en otro dispositivo (ADR-039). */}
+          <RealtimeSync />
           <SignInAgainProvider onSignIn={signInAgain}>
             {/* Detalle de actividades y festejo de "Realizado", disponibles en toda la app. */}
             <OverlayQueueProvider>
