@@ -1,23 +1,63 @@
 import {
-  CATALOG_TABLES,
+  CATALOG_KINDS,
   FAMILY_TABLES,
   createInvalidationBatcher,
+  isCatalogKind,
+  keysForCatalogEvent,
   keysForTable,
   mergeKeys,
 } from './invalidation';
 
 const FAM = 'fam-1';
 
-describe('keysForTable', () => {
-  it('el catálogo invalida listas y detalle, con o sin familia', () => {
-    expect(keysForTable('activities', null)).toEqual([
+describe('keysForCatalogEvent', () => {
+  it('una actividad invalida la lista, el detalle, el plan y el panel', () => {
+    expect(keysForCatalogEvent('activity', null)).toEqual([
       ['activities'],
       ['plans'],
       ['admin', 'content'],
     ]);
-    expect(keysForTable('content_items', FAM)).toEqual([['library'], ['admin', 'content']]);
   });
 
+  it('con familia activa, también su lista "Para hacer"', () => {
+    expect(keysForCatalogEvent('activity', FAM)).toEqual([
+      ['activities'],
+      ['plans'],
+      ['admin', 'content'],
+      ['family', FAM, 'saved'],
+    ]);
+  });
+
+  it('una ficha invalida la biblioteca y el panel', () => {
+    expect(keysForCatalogEvent('content', FAM)).toEqual([['library'], ['admin', 'content']]);
+  });
+
+  it('una fuente invalida solo las listas de fuentes', () => {
+    expect(keysForCatalogEvent('source', FAM)).toEqual([
+      ['library', 'sources'],
+      ['admin', 'sources'],
+    ]);
+  });
+
+  it('sin tipo (o al reconectarse) invalida todo el catálogo, sin repetidos', () => {
+    expect(keysForCatalogEvent(null, null)).toEqual([
+      ['activities'],
+      ['plans'],
+      ['library'],
+      ['admin', 'content'],
+      ['admin', 'sources'],
+    ]);
+  });
+
+  it('reconoce solo los tipos de señal conocidos', () => {
+    for (const kind of CATALOG_KINDS) expect(isCatalogKind(kind)).toBe(true);
+    expect(isCatalogKind('activities')).toBe(false);
+    expect(isCatalogKind(undefined)).toBe(false);
+    expect(isCatalogKind(3)).toBe(false);
+  });
+});
+
+describe('keysForTable', () => {
   it('las tablas de familia apuntan solo a la familia activa', () => {
     expect(keysForTable('plan_items', FAM)).toEqual([['plans', FAM]]);
     expect(keysForTable('family_plans', FAM)).toEqual([['plans', FAM]]);
@@ -36,9 +76,12 @@ describe('keysForTable', () => {
     for (const table of FAMILY_TABLES) expect(keysForTable(table, null)).toEqual([]);
   });
 
-  it('toda tabla escuchada invalida algo', () => {
-    for (const table of [...CATALOG_TABLES, ...FAMILY_TABLES]) {
+  it('toda tabla y toda señal escuchada invalida algo', () => {
+    for (const table of FAMILY_TABLES) {
       expect(keysForTable(table, FAM).length).toBeGreaterThan(0);
+    }
+    for (const kind of CATALOG_KINDS) {
+      expect(keysForCatalogEvent(kind, null).length).toBeGreaterThan(0);
     }
   });
 });
@@ -68,6 +111,21 @@ describe('createInvalidationBatcher', () => {
       ['plans', FAM],
       ['family', FAM, 'logs'],
       ['family', FAM, 'progress'],
+    ]);
+  });
+
+  it('varias señales del catálogo seguidas se juntan en una sola tanda', () => {
+    const invalidate = jest.fn();
+    const batcher = createInvalidationBatcher(invalidate, 300);
+    batcher.push(keysForCatalogEvent('activity', null));
+    batcher.push(keysForCatalogEvent('activity', null));
+    batcher.push(keysForCatalogEvent('content', null));
+    jest.advanceTimersByTime(300);
+    expect(invalidate.mock.calls.map(([key]) => key as unknown)).toEqual([
+      ['activities'],
+      ['plans'],
+      ['library'],
+      ['admin', 'content'],
     ]);
   });
 

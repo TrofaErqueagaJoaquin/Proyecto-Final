@@ -80,8 +80,9 @@ terminal**: guardalas en tu gestor.
 - La cuenta `profe@…` tampoco se borra y **conserva su contraseña** (aparece "(sin cambios)"). Se
   crea con `pnpm demo:profe` (sección 6).
 - `demo:reset` **no borra lo cargado desde el panel** (`content:sync` solo archiva lo que vino de
-  `content/`). Si en un ensayo cargaste "AAA", archivala desde **Contenidos**: publicada, sigue
-  apareciendo en Actividades y hasta puede entrar en el plan de Tomi.
+  `content/`). Si en un ensayo cargaste "AAA", tocá **Eliminar** en **Contenidos** (si ya la usó
+  una familia, queda oculta): publicada, sigue apareciendo en Actividades y hasta puede entrar en
+  el plan de Tomi.
 
 Después, grabá la conversación precargada con el asistente real y volvé a reiniciar:
 
@@ -131,8 +132,13 @@ pnpm demo:profe <archivo fuera del repositorio>
 - Pasale la contraseña al profe en persona, no por chat ni por correo.
 
 Para probarla: entrá con esa cuenta en `crecer-demo.vercel.app` → **Contenidos → Nueva actividad**,
-cargá "AAA" con **Publicar ahora** y mirá que aparezca primera en **Actividades**. Después,
-archivala.
+cargá "AAA" con **Publicar ahora** y mirá que aparezca primera en **Actividades**. Con
+**Actividades** abierta en otro dispositivo (o en otra pestaña), tocá **Ocultar** en
+**Contenidos**: tiene que desaparecer de esa lista en el momento, sin recargar. **Deshacer** la
+vuelve a mostrar. Al final, tocá **Eliminar → Sí, eliminar**.
+
+> Para que se vea al instante, la base de la demo tiene que tener la migración
+> `20261201000100_catalog_events.sql` (sección 2, `db push`).
 
 ## 7. Publicar en Vercel
 
@@ -166,3 +172,44 @@ datos ficticios".
 Si el proveedor de IA falla el día de la exposición, cambiá en `crecer-demo-api`
 `AI_LLM_PROVIDER=fake` y volvé a desplegar. Las respuestas dicen "Respuesta de ensayo (sin
 conexión al modelo)". La API no arranca con ese valor en `prod`.
+
+## 9. Borrar algo a mano desde Supabase
+
+Lo normal es **Contenidos → Eliminar** (sección 6 y el manual): deja registro en la auditoría y,
+si una familia ya usó la actividad, la oculta en vez de romper su historial. Borrar a mano sirve
+para lo que el panel no elimina (lo del repositorio) o si el panel no anda. **No queda en la
+auditoría.**
+
+1. Entrá a [supabase.com](https://supabase.com/dashboard) y abrí el proyecto **`crecer-demo`**.
+   Fijate el nombre arriba a la izquierda: nunca `crecer-dev` ni `prod`.
+2. En el menú de la izquierda, **Table Editor**.
+3. Elegí la tabla:
+
+   | Qué querés borrar | Tabla           |
+   | ----------------- | --------------- |
+   | Una actividad     | `activities`    |
+   | Una ficha         | `content_items` |
+   | Una fuente        | `sources`       |
+
+4. Buscá la fila por su identificador (`slug`). Es la última parte de la dirección en la app: en
+   `…/actividades/aaa`, el slug es `aaa`. Arriba de la tabla, **Filter → Add filter**: columna
+   `slug`, operador `equals` (`=`), valor `aaa`.
+5. Revisá que sea la fila correcta: `title` (el nombre) y `origin` (`panel` = cargada desde el
+   panel; `repo` = viene de `content/`).
+6. Marcá la casilla a la izquierda de la fila y tocá **Delete 1 row** (o clic derecho en la fila →
+   **Delete row**). Confirmá.
+7. Las listas abiertas en la app se actualizan solas (la base deja la señal de cambio igual que
+   desde el panel).
+
+**Si da error al borrar** (por ejemplo, `violates foreign key constraint
+"activity_logs_activity_id_fkey"`, `"plan_items_activity_id_fkey"` o
+`"recommendations_activity_id_fkey"`): una familia ya la usó (la registró, está en un plan o se la
+recomendaron) y la base no deja borrarla. **No la fuerces: ocultala.** En la misma fila, doble
+clic en la celda `status`, escribí `archived` y guardá (o, en **SQL Editor**:
+`update public.activities set status = 'archived' where slug = 'aaa';`). Las familias dejan de
+verla en el momento. Con una fuente, el error (`content_sources_source_id_fkey` o
+`activity_sources_source_id_fkey`) quiere decir que la cita una actividad o una ficha: borrá o
+editá primero esa.
+
+**Lo del repositorio (`origin = repo`)** vuelve con el próximo `pnpm content:sync` si sigue en
+`content/`: para sacarlo del todo, borralo de `content/` y sincronizá (el sync lo archiva).

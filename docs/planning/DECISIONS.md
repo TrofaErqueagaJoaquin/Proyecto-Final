@@ -738,6 +738,58 @@
     acepta: no expone datos de contenido.
   - Falta probarlo en dos dispositivos contra la demo y conectar `onlineManager` en el celular
     (necesita `@react-native-community/netinfo`).
+- **Estado.** Aceptada. El catálogo se escucha de otra forma desde ADR-040.
+
+### ADR-040 · Señal de cambios del catálogo: ocultar también se ve en vivo, y "Eliminar" en el panel
+
+- **Fecha.** 01/12/2026.
+- **Contexto.** En la prueba del profe, una actividad agregada desde Administración no apareció
+  hasta salir de la pantalla, al ocultarla no desaparecía y no sabían cómo eliminarla. La causa de
+  lo segundo es cómo Realtime aplica RLS: entrega un `UPDATE` solo a quien puede leer la fila
+  **nueva**. Al ocultar (`status → archived`), `activities_select_published` hace que una familia
+  o un anónimo ya no la vean, así que **no reciben ningún evento**. Publicar sí llega (la fila
+  nueva es visible). Lo mismo pasa con las fichas y con los borrados.
+- **Decisión.**
+  1. **Señal sin datos** (`20261201000100_catalog_events.sql`): tabla `catalog_events` con solo
+     `id`, `kind` (`activity`, `content` o `source`) y `changed_at`. Sin slug ni ids: no revela
+     qué cambió. La escribe un trigger `SECURITY DEFINER` (`search_path = ''`) después de cada
+     alta, cambio o baja en `activities`, `content_items` y `sources`; en actividades y fichas,
+     solo si la fila estaba o queda publicada (los borradores no hacen ruido). El trigger borra las
+     señales de más de un día (`for update skip locked`, sin esperas).
+  2. **RLS:** `select` para `anon` y `authenticated` (lo necesita Realtime); nadie escribe desde
+     el cliente. Está en `supabase_realtime` con el mismo bloque idempotente de ADR-039.
+  3. **La app escucha la señal, no las tablas** (`RealtimeSync.tsx`): el canal del catálogo
+     escucha `INSERT` en `catalog_events` y, según `kind`, invalida `['activities']`, `['plans']`,
+     `['admin','content']` y el "Para hacer" de la familia activa (actividad); `['library']` y
+     `['admin','content']` (ficha); `['library','sources']` y `['admin','sources']` (fuente). Al
+     reconectarse invalida todo el catálogo, por si se perdió alguna señal. Las consultas siguen
+     pasando por RLS: la señal solo dice "volvé a pedir".
+  4. **Respaldo:** el catálogo de actividades (`/actividades` y `/catalogo`) y la lista de
+     situaciones se vuelven a pedir al volver a la pantalla (`useFocusEffect`) y tienen "deslizar
+     para actualizar" (`RefreshControl` en `Screen`). Lo principal sigue siendo que se actualicen
+     solas.
+  5. **Panel:** **Ocultar** queda a la vista en las publicadas, sin pregunta: la fila cambia en el
+     momento (actualización optimista del caché del panel) y muestra "Quedó oculta · Deshacer"
+     durante 5 s. **Eliminar**, con confirmación en el mismo lugar, solo para lo cargado en el
+     panel: RPC `admin_delete_content(p_kind, p_id)` (`content.publish`, solo `origin = 'panel'`).
+     Si la actividad ya la usó una familia (`activity_logs`, `plan_items` o `recommendations`; en
+     fichas, `recommendations`), no se borra: queda oculta y la función lo informa
+     (`archived`). Una fuente citada no se borra (`in_use`). Audita `content.deleted` (o
+     `content.archived` con `reason: in_use`). La fila dice qué pasó.
+- **Alternativas descartadas:**
+  - Escuchar `activities` sin RLS o con una política más abierta: expondría borradores.
+  - Canal _broadcast_ desde la API: más piezas, y no cubre los cambios de `content:sync` ni los
+    hechos a mano en Supabase (el trigger sí).
+  - Señal con el slug: permitiría ver qué se ocultó o qué borrador existe.
+  - Borrar siempre (con `cascade`): rompería el historial y los planes de las familias.
+- **Consecuencias.**
+  - Ocultar, publicar o eliminar se ve al instante en cualquier dispositivo, con o sin sesión.
+  - `content:sync` deja una señal por fila publicada que toca; la app las agrupa (300 ms).
+  - `activities` y `content_items` siguen en la publicación, pero la app ya no los escucha.
+  - La migración hay que aplicarla en dev y en la demo (`supabase db push`). Pruebas pgTAP en
+    `supabase/tests/12_catalog_events.test.sql` (34 aserciones) y `01_security_baseline` suma
+    `catalog_events` a lo que `anon` puede leer.
+  - Falta probarlo en dos dispositivos contra la demo.
 - **Estado.** Aceptada.
 
 ---
