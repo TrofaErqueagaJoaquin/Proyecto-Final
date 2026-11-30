@@ -8,9 +8,16 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
-import { ActivityScene, sceneFor } from '@/features/animations';
+import {
+  ActivityScene,
+  chaptersFor,
+  passesToShow,
+  sceneFor,
+  StepProgress,
+} from '@/features/animations';
 import { BroteEmptyState } from '@/features/brote/Brote';
 import { SpeakButton } from '@/features/speech/SpeakButton';
 import { speechOf } from '@/features/speech/text';
@@ -51,6 +58,15 @@ const useStyles = makeStyles((t) => ({
   },
   steps: { gap: t.space.md },
   step: { flexDirection: 'row', gap: t.space.md, alignItems: 'flex-start' },
+  // Los pasos tocables llevan relleno para que el resaltado no quede pegado al texto.
+  stepTouchable: {
+    minHeight: 48,
+    padding: t.space.sm,
+    marginHorizontal: -t.space.sm,
+    borderRadius: t.radius.md,
+  },
+  stepActive: { backgroundColor: t.colors.primarySoft },
+  pressed: { opacity: 0.85 },
   summaryRow: { flexDirection: 'row', alignItems: 'flex-start', gap: t.space.md },
   num: {
     width: 36,
@@ -81,10 +97,13 @@ export function ActivityDetail({
   slug,
   planItemId,
   onDone,
+  onClose,
 }: {
   slug: string;
   /** Si se abrió desde el plan, "Realizado" completa ese ítem. */
   planItemId?: string;
+  /** Cierra la ventana (si la actividad deja de estar disponible mientras está abierta). */
+  onClose?: () => void;
   /** Después de marcarla como realizada (para cerrar la ventana y festejar). */
   onDone?: (activity: { id: string; slug: string; title: string }) => void;
 }) {
@@ -92,25 +111,70 @@ export function ActivityDetail({
   const activity = useActivity(slug);
   const { width } = useWindowDimensions();
   const sceneWidth = Math.min(width - 48, 560);
+  // Paso que muestra la animación (vuelve al primero si la ventana pasa a otra actividad).
+  const [shown, setShown] = useState({ slug, index: 0 });
 
   if (activity.isPending) return <Skeleton height={320} />;
   if (activity.isError) {
     return <ErrorState error={activity.error} onRetry={() => void activity.refetch()} />;
   }
-  if (!activity.data) return <BroteEmptyState title="No encontramos esta actividad" />;
+  if (!activity.data) {
+    // También pasa si la ocultan mientras está abierta: se actualiza al instante (ADR-040).
+    return (
+      <BroteEmptyState
+        title="Esta actividad ya no está disponible"
+        action={
+          <Button
+            label="Ver otras actividades"
+            onPress={() => {
+              if (onClose) onClose();
+              else router.replace('/actividades');
+            }}
+          />
+        }
+      />
+    );
+  }
 
   const a = activity.data;
   const categories = a.activity_category_links.flatMap((link) =>
     link.activity_categories ? [link.activity_categories.code] : [],
   );
+  const scene = sceneFor(a.slug, categories);
+  // Con dos pasos o más, la animación va de tramo en tramo (uno por paso) y vuelve a empezar.
+  const total = a.activity_steps.length;
+  const chapters = total > 1 ? chaptersFor(scene, total) : [];
+  const index = shown.slug === slug ? Math.min(shown.index, Math.max(total - 1, 0)) : 0;
+  const segment = chapters[index];
+  const passes = segment ? passesToShow(scene, segment) : 1;
+  const show = (i: number) => {
+    setShown({ slug, index: i });
+  };
 
   return (
     <View style={{ gap: 18 }}>
       <ActivityScene
-        scene={sceneFor(a.slug, categories)}
+        key={a.slug}
+        scene={scene}
         width={sceneWidth}
         playing
         label={`Animación: ${a.title}`}
+        segment={segment}
+        onSegmentEnd={(done) => {
+          if (done >= passes) show((index + 1) % total);
+        }}
+        footer={
+          segment
+            ? (playhead) => (
+                <StepProgress
+                  total={total}
+                  current={index}
+                  progress={(playhead.passes + playhead.progress) / passes}
+                  onSelect={show}
+                />
+              )
+            : undefined
+        }
       />
       <View style={styles.summaryRow}>
         <Text variant="subheading" style={{ flex: 1 }}>
@@ -157,20 +221,52 @@ export function ActivityDetail({
       {a.activity_steps.length > 0 ? (
         <View style={styles.steps} role="list">
           <Text variant="heading">Cómo se hace</Text>
-          {a.activity_steps.map((step) => (
-            <View key={step.position} style={styles.step} role="listitem">
-              <View style={styles.num}>
-                <Text
-                  variant="bodyStrong"
-                  accessibilityLabel={`Paso ${String(step.position)}`}
-                  style={{ color: '#2B2D42' }}
+          {a.activity_steps.map((step, i) => {
+            const content = (
+              <>
+                <View style={styles.num}>
+                  <Text
+                    variant="bodyStrong"
+                    accessibilityLabel={`Paso ${String(step.position)}`}
+                    style={{ color: '#2B2D42' }}
+                  >
+                    {step.position}
+                  </Text>
+                </View>
+                <Text style={{ flex: 1, paddingTop: 4 }}>{step.body}</Text>
+              </>
+            );
+            if (!segment) {
+              return (
+                <View key={step.position} style={styles.step} role="listitem">
+                  {content}
+                </View>
+              );
+            }
+            // Resalta el paso que muestra la animación; tocarlo la lleva a ese paso.
+            const active = i === index;
+            return (
+              <View key={step.position} role="listitem">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Paso ${String(step.position)}. ${step.body}`}
+                  accessibilityHint="Lo muestra en la animación"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => {
+                    show(i);
+                  }}
+                  style={({ pressed }) => [
+                    styles.step,
+                    styles.stepTouchable,
+                    active && styles.stepActive,
+                    pressed && styles.pressed,
+                  ]}
                 >
-                  {step.position}
-                </Text>
+                  {content}
+                </Pressable>
               </View>
-              <Text style={{ flex: 1, paddingTop: 4 }}>{step.body}</Text>
-            </View>
-          ))}
+            );
+          })}
         </View>
       ) : null}
 

@@ -175,6 +175,9 @@ export function ActivityFlowProvider({ children }: { children: ReactNode }) {
             slug={opened.slug}
             planItemId={opened.planItemId}
             onDone={celebrate}
+            onClose={() => {
+              setSheetOpen(false);
+            }}
           />
         ) : null}
       </Sheet>

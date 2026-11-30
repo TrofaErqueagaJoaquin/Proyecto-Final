@@ -77,9 +77,14 @@ const note = (delay: number, dx: number, fill: 'violet' | 'coral' | 'sky'): Shap
 });
 
 const scene: Scene = {
-  duration: 9000,
+  duration: 11000,
   still: 0.12,
   bg: 'mint',
+  chapters: [
+    { from: 0, to: 0.3 },
+    { from: 0.3, to: 0.57 },
+    { from: 0.58, to: 0.94 },
+  ],
   elements: [
     // Radio en el piso.
     { kind: 'line', x2: 9, y2: -16, stroke: 'muted', sw: 1.6, frames: [{ t: 0, x: 36, y: 112 }] },

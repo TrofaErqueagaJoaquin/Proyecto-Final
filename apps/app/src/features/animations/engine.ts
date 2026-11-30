@@ -85,6 +85,15 @@ export interface ShapeElement {
 
 export type SceneElement = FigureElement | ShapeElement;
 
+/**
+ * Un tramo de la vuelta (de 0 a 1, `from` < `to`) que muestra un paso de la actividad. Al pasar
+ * de paso, el reproductor muestra el tramo de ese paso en vez de la vuelta entera.
+ */
+export interface Chapter {
+  from: number;
+  to: number;
+}
+
 export interface Scene {
   /** Duración de una vuelta, en milisegundos. */
   duration: number;
@@ -94,6 +103,11 @@ export interface Scene {
   bg: Hue;
   /** Dibuja el piso (por defecto, sí). */
   ground?: boolean;
+  /**
+   * Tramos por paso, en el mismo orden y cantidad que los pasos de la actividad
+   * (content/activities.yaml). Sin tramos, el reproductor reparte la vuelta en partes iguales.
+   */
+  chapters?: Chapter[];
   elements: SceneElement[];
 }
 

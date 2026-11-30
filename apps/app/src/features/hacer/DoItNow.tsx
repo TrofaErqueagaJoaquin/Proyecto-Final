@@ -4,7 +4,7 @@ import { CircleCheck, LogOut, Play, UserPlus, X } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
-import { ActivityScene, sceneFor } from '@/features/animations';
+import { ActivityScene, chaptersFor, sceneFor, StepProgress } from '@/features/animations';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { Brote, BroteEmptyState, BroteSays } from '@/features/brote/Brote';
 import { Confetti } from '@/features/chequeo/Confetti';
@@ -17,7 +17,6 @@ import { stopSpeaking } from '@/features/speech/useSpeech';
 import {
   Button,
   ErrorState,
-  GrowthLine,
   LoadingScreen,
   makeStyles,
   Screen,
@@ -139,7 +138,7 @@ export function DoItNow({ slug, planItemId }: { slug: string; planItemId?: strin
     return (
       <Screen>
         <BroteEmptyState
-          title="No encontramos esta actividad"
+          title="Esta actividad ya no está disponible"
           action={<Button label="Salir" icon={LogOut} onPress={leave} />}
         />
       </Screen>
@@ -225,22 +224,21 @@ export function DoItNow({ slug, planItemId }: { slug: string; planItemId?: strin
   }
 
   const last = step === total - 1;
+  const scene = sceneFor(a.slug, categories);
   return (
     <Screen scrollKey={step}>
       {header}
-      <GrowthLine
-        progress={(step + 1) / total}
-        label={`Paso ${String(step + 1)} de ${String(total)}`}
-      />
-      <Text variant="heading" center>
-        {`Paso ${String(step + 1)} de ${String(total)}`}
-      </Text>
+      {/* La animación muestra solo el tramo del paso actual; debajo, la barra de pasos. */}
       <View style={styles.scene}>
         <ActivityScene
-          scene={sceneFor(a.slug, categories)}
+          scene={scene}
           width={sceneWidth}
           playing
           label={`Animación: ${a.title}`}
+          segment={chaptersFor(scene, total)[step]}
+          footer={({ progress }) => (
+            <StepProgress total={total} current={step} progress={progress} onSelect={go} />
+          )}
         />
       </View>
       <Text style={styles.stepText} accessibilityLiveRegion="polite">

@@ -2,7 +2,8 @@ import type { Pose, Scene, ShapeElement } from '../engine';
 import { sitChair } from '../poses';
 
 // Comidas sin pantallas: antes de comer, el chico guarda su celular en la canasta y el del adulto,
-// que se lo desliza por la mesa; después charlan con una pregunta divertida.
+// que se lo desliza por la mesa; cada uno cuenta lo mejor y lo más difícil del día, y después
+// juegan con una pregunta divertida.
 const k = 0.7;
 const A = sitChair(46);
 // El chico, sentado mirando a la izquierda (sitChair espejado).
@@ -52,9 +53,14 @@ const say = (
 const phone = { kind: 'rect', w: 5.5, h: 10, r: 1.2, fill: 'sky', stroke: 'ink', sw: 1.4 } as const;
 
 const scene: Scene = {
-  duration: 9000,
-  still: 0.5,
+  duration: 15000,
+  still: 0.62,
   bg: 'coral',
+  chapters: [
+    { from: 0, to: 0.22 },
+    { from: 0.24, to: 0.52 },
+    { from: 0.54, to: 0.86 },
+  ],
   elements: [
     // Sillas.
     { kind: 'rect', w: 3, h: 32, r: 1, fill: 'wood', frames: [{ t: 0, x: 34.5, y: 99 }] },
@@ -111,14 +117,14 @@ const scene: Scene = {
       ...phone,
       frames: [
         { t: 0, x: 63, y: 88.5, rot: 0, o: 1 },
-        { t: 0.08, x: 63, y: 88.5, rot: 0 },
-        { t: 0.14, x: 76, y: 93.5, rot: 90 },
-        { t: 0.2, x: 119, y: 93.5, rot: 90 },
-        { t: 0.26, x: 119, y: 93.5, rot: 90 },
-        { t: 0.33, x: 172, y: 92.5, rot: -10, o: 1 },
-        { t: 0.9, x: 172, y: 92.5, rot: -10, o: 1 },
-        { t: 0.93, x: 172, y: 92.5, rot: -10, o: 0 },
-        { t: 0.96, x: 63, y: 88.5, rot: 0, o: 0 },
+        { t: 0.053, x: 63, y: 88.5, rot: 0 },
+        { t: 0.093, x: 76, y: 93.5, rot: 90 },
+        { t: 0.133, x: 119, y: 93.5, rot: 90 },
+        { t: 0.173, x: 119, y: 93.5, rot: 90 },
+        { t: 0.22, x: 172, y: 92.5, rot: -10, o: 1 },
+        { t: 0.88, x: 172, y: 92.5, rot: -10, o: 1 },
+        { t: 0.916, x: 172, y: 92.5, rot: -10, o: 0 },
+        { t: 0.952, x: 63, y: 88.5, rot: 0, o: 0 },
       ],
     },
     // Celular del chico.
@@ -126,27 +132,37 @@ const scene: Scene = {
       ...phone,
       frames: [
         { t: 0, x: 139, y: 103, rot: 0, o: 1 },
-        { t: 0.06, x: 178, y: 92.5, rot: 10, o: 1 },
-        { t: 0.9, x: 178, y: 92.5, rot: 10, o: 1 },
-        { t: 0.93, x: 178, y: 92.5, rot: 10, o: 0 },
-        { t: 0.96, x: 139, y: 103, rot: 0, o: 0 },
+        { t: 0.04, x: 178, y: 92.5, rot: 10, o: 1 },
+        { t: 0.88, x: 178, y: 92.5, rot: 10, o: 1 },
+        { t: 0.916, x: 178, y: 92.5, rot: 10, o: 0 },
+        { t: 0.952, x: 139, y: 103, rot: 0, o: 0 },
       ],
     },
     {
       kind: 'figure',
       color: 'sky',
       frames: [
+        // 1. Deja su celular: lo desliza por la mesa hasta el chico.
         { t: 0, ...adultHold },
-        { t: 0.08, ...adultHold },
-        { t: 0.14, ...A, torso: 20, ra: [29, 88] },
-        { t: 0.19, ...A, torso: 20, ra: [58, 66] },
-        { t: 0.25, ...A },
-        { t: 0.4, ...A, ra: [37, 132] },
-        { t: 0.5, ...A, ra: [37, 132], head: 6 },
-        { t: 0.6, ...A },
-        { t: 0.72, ...A, head: -6 },
-        { t: 0.86, ...A },
-        { t: 0.94, ...adultHold },
+        { t: 0.053, ...adultHold },
+        { t: 0.093, ...A, torso: 20, ra: [29, 88] },
+        { t: 0.127, ...A, torso: 20, ra: [58, 66] },
+        { t: 0.167, ...A },
+        // 2. Cuenta lo mejor de su día y escucha lo más difícil del chico.
+        { t: 0.24, ...A },
+        { t: 0.26, ...A, ra: [37, 132], head: 6 },
+        { t: 0.3, ...A, ra: [45, 120], head: 6 },
+        { t: 0.34, ...A, ra: [37, 132], head: 6 },
+        { t: 0.37, ...A },
+        { t: 0.4, ...A, head: -6 },
+        { t: 0.5, ...A },
+        // 3. Elige una pregunta divertida.
+        { t: 0.552, ...A, ra: [37, 132] },
+        { t: 0.612, ...A, ra: [37, 132], head: 6 },
+        { t: 0.672, ...A },
+        { t: 0.744, ...A, head: -6 },
+        { t: 0.828, ...A },
+        { t: 0.928, ...adultHold },
       ],
     },
     {
@@ -154,20 +170,29 @@ const scene: Scene = {
       color: 'mint',
       scale: k,
       frames: [
+        // 1. Guarda su celular y el del adulto en la canasta.
         { t: 0, ...kidHold },
-        { t: 0.06, ...kidDrop },
-        { t: 0.12, ...K },
-        { t: 0.2, ...K },
-        { t: 0.26, ...K, torso: -35, ra: [-79, -126] },
-        { t: 0.33, ...kidDrop },
-        { t: 0.4, ...K },
-        { t: 0.62, ...K },
-        // "¡Volar!": abre los brazos como alas.
-        { t: 0.68, ...K, la: [-95, -100], ra: [95, 100] },
-        { t: 0.74, ...K, la: [-125, -135], ra: [125, 135] },
-        { t: 0.8, ...K, la: [-85, -90], ra: [85, 90] },
-        { t: 0.86, ...K },
-        { t: 0.94, ...kidHold },
+        { t: 0.04, ...kidDrop },
+        { t: 0.08, ...K },
+        { t: 0.133, ...K },
+        { t: 0.173, ...K, torso: -35, ra: [-79, -126] },
+        { t: 0.22, ...kidDrop },
+        // 2. Escucha lo mejor del día del adulto y cuenta lo más difícil del suyo.
+        { t: 0.26, ...K },
+        { t: 0.28, ...K, head: -6 },
+        { t: 0.32, ...K },
+        { t: 0.36, ...K, head: -6 },
+        { t: 0.39, ...K, ra: [-100, -130] },
+        { t: 0.44, ...K, ra: [-90, -110] },
+        { t: 0.49, ...K, ra: [-100, -130] },
+        { t: 0.52, ...K },
+        // 3. "¡Volar!": abre los brazos como alas.
+        { t: 0.684, ...K },
+        { t: 0.72, ...K, la: [-95, -100], ra: [95, 100] },
+        { t: 0.756, ...K, la: [-125, -135], ra: [125, 135] },
+        { t: 0.792, ...K, la: [-85, -90], ra: [85, 90] },
+        { t: 0.828, ...K },
+        { t: 0.928, ...kidHold },
       ],
     },
     // La canasta (adelante de la mano que guarda).
@@ -181,8 +206,10 @@ const scene: Scene = {
       sw: 1.5,
       frames: [{ t: 0, x: 176, y: 101 }],
     },
-    ...say('¿superpoder?', 76, 56, 62, 'left', 0.38, 0.62),
-    ...say('¡volar!', 126, 72, 40, 'right', 0.62, 0.88),
+    ...say('lo mejor...', 76, 56, 54, 'left', 0.255, 0.355),
+    ...say('lo difícil...', 124, 72, 60, 'right', 0.385, 0.49),
+    ...say('¿superpoder?', 78, 56, 66, 'left', 0.555, 0.69),
+    ...say('¡volar!', 126, 72, 40, 'right', 0.69, 0.83),
   ],
 };
 
