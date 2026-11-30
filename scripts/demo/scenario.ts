@@ -32,7 +32,7 @@ export const USERS: DemoUser[] = [
     staff: ['credential_verifier', 'content_publisher'],
   },
   { key: 'admin', name: 'Administración (demo)', staff: ['platform_admin', 'content_publisher'] },
-  { key: 'profe', name: 'Profe (demo)', staff: ['content_publisher'], keepPassword: true },
+  { key: 'profe', name: 'Contenidos (demo)', staff: ['content_publisher'], keepPassword: true },
 ];
 
 export interface DemoProfessional {
