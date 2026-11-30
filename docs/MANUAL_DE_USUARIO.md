@@ -108,6 +108,9 @@ Pestañas en el celular: **Hoy**, **Familia**, **Asistente**, **Actividades** y 
 computadora, la barra suma **Chequeos** y **Profesionales** (en el celular se llega desde
 **Familia**).
 
+Los cambios se ven solos, sin recargar: si otro adulto marca **Realizado** o se publica una
+actividad nueva, aparece en tu pantalla en unos segundos (y al volver a la app).
+
 ### Los primeros dos minutos
 
 Brote, el personaje de la app, acompaña los primeros pasos:
@@ -354,7 +357,7 @@ Si falta algo, el formulario marca el campo y avisa "Revisá lo marcado arriba".
 mitad, pregunta **¿Salir sin guardar?**.
 
 **¿Dónde aparece?** En **Actividades**, que se ordena por nombre: "AAA" queda primera. Si otro
-dispositivo ya tenía la lista abierta, recargá la página o volvé a abrir la app.
+dispositivo ya tenía la lista abierta, aparece sola en unos segundos.
 
 ### Cargar una ficha
 
@@ -396,5 +399,5 @@ dispositivo ya tenía la lista abierta, recargá la página o volvé a abrir la 
 | No veo **Chequeos** ni **Asistente**     | El rol cuidador/a no los ve; pedile a un responsable que cambie tu rol                      |
 | La administración pide un código         | Activá la verificación en dos pasos en **Mi cuenta → Opciones avanzadas**                   |
 | Mi matrícula dice **Falta información**  | Leé la nota en **Mi ficha** y tocá **Corregir y reenviar**                                  |
-| Cargué una actividad y no aparece        | Fijate en **Contenidos** que diga **Publicado** (no **Borrador**) y recargá **Actividades** |
+| Cargué una actividad y no aparece        | Fijate en **Contenidos** que diga **Publicado** (no **Borrador**): aparece sola en segundos |
 | No veo **Hacer más tarde**               | Lo usan los responsables de la familia; la cuidadora solo marca **Realizado**               |
