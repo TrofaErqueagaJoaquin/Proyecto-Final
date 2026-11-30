@@ -9,7 +9,7 @@ asistente con IA que cita sus fuentes y con profesionales de matrícula verifica
 
 - **Demo** (datos ficticios): <https://crecer-demo.vercel.app> · API:
   <https://crecer-demo-api.vercel.app/v1/health>
-- **APK de Android:** [descargar e instalar](https://expo.dev/accounts/joacotrofa/projects/crecer-en-casa/builds/b9532673-86f9-41a5-83fa-0b3c6bd4dba4)
+- **APK de Android:** [descargar e instalar](https://expo.dev/accounts/joacotrofa/projects/crecer-en-casa/builds/55b596e1-da53-4b4b-90eb-e8fda9e8694d)
   (la página tiene un QR para instalarlo desde el celular; se conecta a la demo).
 - **Tres tipos de usuario:** familia (responsable principal, responsable y cuidador/a), profesional
   y administración (con verificación en dos pasos).
