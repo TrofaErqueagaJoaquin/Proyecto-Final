@@ -6,6 +6,8 @@ import { View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { BroteEmptyState, BroteSays } from '@/features/brote/Brote';
+import { SpeakButton } from '@/features/speech/SpeakButton';
+import { markdownToSpeech, speechOf } from '@/features/speech/text';
 import {
   Banner,
   Button,
@@ -219,18 +221,18 @@ export function ContentScreen({
   }
 
   const content = item.data;
+  // Título, resumen y el texto sin Markdown, en ese orden.
+  const speech = () =>
+    `${speechOf([content.title, content.summary])} ${markdownToSpeech(content.body_md)}`;
   return (
     <Screen edges={['bottom']}>
-      {visual ? (
-        <View style={styles.titleRow}>
-          <IconBadge visual={visual} size={72} />
-          <Text variant="title" style={{ flex: 1 }}>
-            {content.title}
-          </Text>
-        </View>
-      ) : (
-        <Text variant="title">{content.title}</Text>
-      )}
+      <View style={styles.titleRow}>
+        {visual ? <IconBadge visual={visual} size={72} /> : null}
+        <Text variant="title" style={{ flex: 1 }}>
+          {content.title}
+        </Text>
+        <SpeakButton text={speech} />
+      </View>
       <ContentBody content={content} collapseSections={collapseSections} />
       <NextStep slug={content.slug} />
     </Screen>

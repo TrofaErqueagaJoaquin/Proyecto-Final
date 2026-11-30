@@ -11,6 +11,10 @@
       "destination": "/actividades/%5Bslug%5D"
     },
     {
+      "source": "/hacer/:slug",
+      "destination": "/hacer/%5Bslug%5D"
+    },
+    {
       "source": "/etapas/:slug",
       "destination": "/etapas/%5Bslug%5D"
     },

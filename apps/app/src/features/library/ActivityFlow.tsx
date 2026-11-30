@@ -1,12 +1,21 @@
 import { mondayOf } from '@crecer/domain';
 import { usePathname } from 'expo-router';
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { View } from 'react-native';
 
 import { ActivityScene, sceneFor } from '@/features/animations';
 import { GuidePopup } from '@/features/brote/GuidePopup';
 import { useActiveFamily } from '@/features/families/queries';
 import { localDate, useWeekPlans } from '@/features/plans/queries';
+import { stopSpeaking } from '@/features/speech/useSpeech';
 import { Sheet, Text, useOverlayTurn } from '@/ui';
 
 import { ActivityDetail } from './ActivityDetail';
@@ -124,6 +133,10 @@ export function ActivityFlowProvider({ children }: { children: ReactNode }) {
   const [celebrating, setCelebrating] = useState(false);
   const sheetVisible = useOverlayTurn('actividad', sheetOpen);
   const celebrationVisible = useOverlayTurn('festejo', celebrating);
+  // La ventana queda montada al cerrarse: si estaba leyendo en voz alta, se calla.
+  useEffect(() => {
+    if (!sheetOpen) stopSpeaking();
+  }, [sheetOpen]);
 
   // Al cambiar de pantalla (por ejemplo, "Ingresá" desde el detalle) la ventana se cierra.
   const pathname = usePathname();
