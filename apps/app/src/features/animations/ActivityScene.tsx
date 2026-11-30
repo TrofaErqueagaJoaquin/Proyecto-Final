@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import Svg, {
   Circle,
@@ -13,11 +13,13 @@ import Svg, {
 
 import { useTheme } from '@/ui';
 
+import { chapterStill, segmentFrame } from './chapters';
 import {
   bodyPath,
   motionAt,
   poseAt,
   skeleton,
+  type Chapter,
   type FigureElement,
   type Hue,
   type Scene,
@@ -60,11 +62,9 @@ function useHues() {
   return { color, background, surface: colors.surface, ground: colors.borderStrong };
 }
 
-/** Reloj de la animación: avanza de 0 a 1 en `duration` ms y vuelve a empezar. */
-function useClock(duration: number, playing: boolean, still: number) {
-  const [t, setT] = useState(still);
+/** "Reducir movimiento" del sistema: si está activado, las escenas quedan quietas. */
+function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
-
   useEffect(() => {
     let alive = true;
     AccessibilityInfo.isReduceMotionEnabled()
@@ -76,9 +76,18 @@ function useClock(duration: number, playing: boolean, still: number) {
       alive = false;
     };
   }, []);
+  return reduced;
+}
+
+/**
+ * Reloj de la animación: milisegundos desde que arrancó (o desde que cambió `run`, por ejemplo
+ * al pasar a otro tramo). `null` si está quieta.
+ */
+function useElapsed(active: boolean, run: string): number | null {
+  const [state, setState] = useState({ run, ms: 0 });
 
   useEffect(() => {
-    if (!playing || reduced) return;
+    if (!active) return;
     let frame = 0;
     let last = 0;
     const start = Date.now();
@@ -87,7 +96,7 @@ function useClock(duration: number, playing: boolean, still: number) {
       // ~30 cuadros por segundo alcanzan para un dibujo simple y ahorran batería.
       if (now - last > 33) {
         last = now;
-        setT(((now - start) / duration + still) % 1);
+        setState({ run, ms: now - start });
       }
       frame = requestAnimationFrame(tick);
     };
@@ -95,9 +104,18 @@ function useClock(duration: number, playing: boolean, still: number) {
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [duration, playing, reduced, still]);
+  }, [active, run]);
 
-  return playing && !reduced ? t : still;
+  if (!active) return null;
+  return state.run === run ? state.ms : 0;
+}
+
+/** Por dónde va el tramo, para dibujar la barra de pasos debajo. */
+export interface Playhead {
+  /** Avance de la pasada actual (0-1). Quieta, la posición del cuadro fijo dentro del tramo. */
+  progress: number;
+  /** Pasadas completas del tramo actual. */
+  passes: number;
 }
 
 function Figure({
@@ -222,23 +240,65 @@ function Shape({
 /**
  * Dibuja una escena de actividad. Con `playing`, se anima en bucle; si no (o con "reducir
  * movimiento" activado), muestra el cuadro `still`, que sirve de ilustración.
+ *
+ * Con `segment`, muestra solo ese tramo (el de un paso): lo reproduce en bucle a velocidad real,
+ * sostiene el último cuadro, se desvanece y vuelve a empezar; quieta, muestra un cuadro del tramo.
  */
 export function ActivityScene({
   scene,
   width = 200,
   playing = false,
   label,
+  segment,
+  onSegmentEnd,
+  footer,
 }: {
   scene: Scene;
   width?: number;
   playing?: boolean;
   /** Descripción para lectores de pantalla. */
   label: string;
+  /** El tramo a mostrar (ver `chaptersFor`). Sin tramo, la vuelta entera. */
+  segment?: Chapter | undefined;
+  /**
+   * Cada vez que el tramo termina una pasada (ya desvanecido: si el padre cambia de tramo en ese
+   * momento, el siguiente aparece sin saltos). Recibe la cantidad de pasadas completas.
+   */
+  onSegmentEnd?: ((passes: number) => void) | undefined;
+  /** Debajo del dibujo y fuera de la imagen accesible (la barra de pasos). */
+  footer?: ((playhead: Playhead) => ReactNode) | undefined;
 }) {
-  const t = useClock(scene.duration, playing, scene.still);
+  const reduced = useReducedMotion();
+  const moving = playing && !reduced;
+  const run = segment ? `${String(segment.from)}-${String(segment.to)}` : 'vuelta';
+  const elapsed = useElapsed(moving, `${run}-${String(scene.duration)}`);
+
+  let t = scene.still;
+  let opacity = 1;
+  let progress = 0;
+  let passes = 0;
+  if (segment) {
+    if (elapsed === null) {
+      t = chapterStill(scene, segment);
+      progress = (t - segment.from) / (segment.to - segment.from);
+    } else {
+      ({ t, opacity, progress, passes } = segmentFrame(scene, segment, elapsed));
+    }
+  } else if (elapsed !== null) {
+    t = (elapsed / scene.duration + scene.still) % 1;
+  }
+
+  const segmentEnded = useEffectEvent((count: number) => {
+    onSegmentEnd?.(count);
+  });
+  // Al cambiar de tramo, el reloj vuelve a 0 (y `passes` también), así que avisa una vez por pasada.
+  useEffect(() => {
+    if (passes > 0) segmentEnded(passes);
+  }, [passes]);
+
   const { color, background, surface, ground } = useHues();
   const height = (width * 150) / 200;
-  return (
+  const image = (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width, height }}>
       <Svg width={width} height={height} viewBox="0 0 200 150">
         <Rect x={0} y={0} width={200} height={150} rx={18} fill={background(scene.bg)} />
@@ -254,14 +314,23 @@ export function ActivityScene({
             opacity={0.45}
           />
         )}
-        {scene.elements.map((el, i) =>
-          el.kind === 'figure' ? (
-            <Figure key={i} el={el} t={t} color={color} surface={surface} />
-          ) : (
-            <Shape key={i} el={el} t={t} color={color} />
-          ),
-        )}
+        <G opacity={opacity}>
+          {scene.elements.map((el, i) =>
+            el.kind === 'figure' ? (
+              <Figure key={i} el={el} t={t} color={color} surface={surface} />
+            ) : (
+              <Shape key={i} el={el} t={t} color={color} />
+            ),
+          )}
+        </G>
       </Svg>
+    </View>
+  );
+  if (!footer) return image;
+  return (
+    <View style={{ width }}>
+      {image}
+      {footer({ progress, passes })}
     </View>
   );
 }

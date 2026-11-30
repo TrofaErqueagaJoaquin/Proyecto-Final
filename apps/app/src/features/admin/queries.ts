@@ -112,30 +112,33 @@ export function useSetRole() {
 
 // ── Contenidos, cuestionarios y base de conocimiento ────────────────────
 
+const adminContentKey = ['admin', 'content'] as const;
+
+async function fetchAdminContent() {
+  const [content, activities, versions] = await Promise.all([
+    supabase
+      .from('content_items')
+      .select('id, slug, type, title, status, origin, updated_at')
+      .order('title'),
+    supabase
+      .from('activities')
+      .select('id, slug, title, status, origin, updated_at')
+      .order('title'),
+    supabase
+      .from('questionnaire_versions')
+      .select('id, version, status, published_at, questionnaires (slug, title)')
+      .order('version', { ascending: false }),
+  ]);
+  if (content.error) throw content.error;
+  if (activities.error) throw activities.error;
+  if (versions.error) throw versions.error;
+  return { content: content.data, activities: activities.data, versions: versions.data };
+}
+
+type AdminContent = Awaited<ReturnType<typeof fetchAdminContent>>;
+
 export function useAdminContent() {
-  return useQuery({
-    queryKey: ['admin', 'content'],
-    queryFn: async () => {
-      const [content, activities, versions] = await Promise.all([
-        supabase
-          .from('content_items')
-          .select('id, slug, type, title, status, origin, updated_at')
-          .order('title'),
-        supabase
-          .from('activities')
-          .select('id, slug, title, status, origin, updated_at')
-          .order('title'),
-        supabase
-          .from('questionnaire_versions')
-          .select('id, version, status, published_at, questionnaires (slug, title)')
-          .order('version', { ascending: false }),
-      ]);
-      if (content.error) throw content.error;
-      if (activities.error) throw activities.error;
-      if (versions.error) throw versions.error;
-      return { content: content.data, activities: activities.data, versions: versions.data };
-    },
-  });
+  return useQuery({ queryKey: adminContentKey, queryFn: fetchAdminContent });
 }
 
 /** ¿Es la base de la demo? Ahí cargar contenido no pide segundo factor (ADR-036). */
@@ -240,6 +243,52 @@ export function useSetContentStatus() {
         p_status: input.status,
       });
       if (error) throw error;
+    },
+    // La fila del panel cambia en el momento, sin esperar a la base; si falla, vuelve atrás.
+    onMutate: async (input) => {
+      await queryClient.cancelQueries({ queryKey: adminContentKey });
+      const previous = queryClient.getQueryData<AdminContent>(adminContentKey);
+      if (previous) {
+        const withStatus = <T extends { id: string; status: string }>(rows: T[]) =>
+          rows.map((row) => (row.id === input.id ? { ...row, status: input.status } : row));
+        queryClient.setQueryData<AdminContent>(
+          adminContentKey,
+          input.kind === 'activity'
+            ? { ...previous, activities: withStatus(previous.activities) }
+            : { ...previous, content: withStatus(previous.content) },
+        );
+      }
+      return { previous };
+    },
+    onError: (_error, _input, result) => {
+      if (result?.previous) queryClient.setQueryData(adminContentKey, result.previous);
+    },
+    onSettled: () => queryClient.invalidateQueries(),
+  });
+}
+
+const DeleteResultSchema = z.object({
+  result: z.enum(['deleted', 'archived', 'in_use']),
+  slug: z.string(),
+});
+
+/**
+ * Qué pasó al eliminar: se borró, quedó oculta porque ya la usó una familia, o (una fuente) está
+ * citada y no se borró.
+ */
+export type DeleteResult = z.infer<typeof DeleteResultSchema>['result'];
+
+/** Elimina lo cargado en el panel (ADR-040). Lo del repositorio no se elimina desde acá. */
+export function useDeleteContent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { kind: 'activity' | 'content' | 'source'; id: string }) => {
+      const { data, error } = await supabase.rpc('admin_delete_content', {
+        p_kind: input.kind,
+        p_id: input.id,
+      });
+      if (error) throw error;
+      return DeleteResultSchema.parse(data).result;
     },
     onSuccess: () => queryClient.invalidateQueries(),
   });

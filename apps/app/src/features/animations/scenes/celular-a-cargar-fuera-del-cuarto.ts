@@ -12,17 +12,27 @@ import {
 } from '../engine';
 import { sitChair, stand, walkA, walkB } from '../poses';
 
-// El celular carga fuera del cuarto: a la noche, el adolescente y el adulto dejan cada uno su
-// celular cargando en la mesita del pasillo (aparece el rayito); el adolescente se va a la cama a
-// leer y el adulto le dice buenas noches desde la puerta. A la mañana vuelven a buscarlos.
+// El celular carga fuera del cuarto: el adulto y el adolescente eligen la mesita del pasillo como
+// lugar de carga, acuerdan la hora (chocan las manos bajo el reloj) y a esa hora dejan cada uno su
+// celular cargando (aparece el rayito); el adolescente pone el despertador en el estante del
+// cuarto y lee en la cama mientras el adulto le dice buenas noches desde la puerta. A la mañana
+// suena el despertador y vuelven a buscar los celulares.
 const teen = 0.85;
+const DURATION = 26000;
+/** Segundos de la vuelta → tiempo normalizado. */
+const s = (sec: number) => sec / (DURATION / 1000);
 const TEEN_HOME = 46;
 const ADULT_HOME = 62;
+// Mientras eligen el lugar y acuerdan la hora, el adulto queda un paso más atrás (para que se vean
+// los gestos de los dos).
+const ADULT_BACK = 80;
 const BED_X = 132;
+const ALARM_SPOT = 160;
 const DOOR = 98;
 const PHONE_T: [number, number] = [28, 95.5];
 const PHONE_A: [number, number] = [37, 95.5];
-const NIGHT = [0.48, 0.76] as const;
+const ALARM: [number, number] = [176, 86];
+const NIGHT = [17.0, 21.6] as const;
 
 const deg = (rad: number) => (rad * 180) / Math.PI;
 /** Ángulos de un brazo para que la mano llegue a `target` (codo hacia `bend`). */
@@ -83,14 +93,31 @@ function halfSit(x: number, scale: number, depth: number): Pose {
   };
 }
 
-/** Camina de `x0` a `x1` entre `t0` y `t1`, mirando hacia donde va. */
+/** Camina de `x0` a `x1` entre `t0` y `t1` (en segundos), mirando hacia donde va. */
 function walk(x0: number, x1: number, t0: number, t1: number, steps: number, scale: number) {
   return Array.from({ length: steps - 1 }, (_, i) => {
     const p = i + 1;
     const pose = (p % 2 === 1 ? walkA : walkB)(x0 + ((x1 - x0) * p) / steps, scale);
-    return { t: t0 + ((t1 - t0) * p) / steps, ...(x1 < x0 ? flip(pose) : pose) };
+    return { t: s(t0 + ((t1 - t0) * p) / steps), ...(x1 < x0 ? flip(pose) : pose) };
   });
 }
+
+// Chocan las manos para cerrar el acuerdo, a la altura de la cabeza del adolescente.
+const FIVE: [number, number] = [62, 62];
+const teenFace = stand(TEEN_HOME, teen);
+const teenFive: Pose = {
+  ...teenFace,
+  head: 6,
+  la: ik(skeleton(teenFace, teen).neck, [FIVE[0] - 1, FIVE[1]], teen, 1),
+};
+const adultFace = atTable(ADULT_BACK, 1);
+const adultFive: Pose = {
+  ...adultFace,
+  head: -8,
+  la: ik(skeleton(adultFace, 1).neck, [FIVE[0] + 1, FIVE[1]], 1, -1),
+};
+// El adulto señala la mesita: "acá cargamos".
+const adultPoint: Pose = { ...atTable(ADULT_BACK, 1), la: [-70, -82] };
 
 // ── Adolescente ──
 const seated: Pose = {
@@ -101,51 +128,111 @@ const seated: Pose = {
   ll: [-88, 0],
   rl: [-92, -2],
 };
+const alarmBase = stand(ALARM_SPOT, teen);
+const alarmNeck = skeleton(alarmBase, teen).neck;
+const setAlarm = (dy: number): Pose => ({
+  ...alarmBase,
+  head: -8,
+  ra: ik(alarmNeck, [ALARM[0] - 4, ALARM[1] + 2 + dy], teen, -1),
+});
 const teenFrames: Keyframe<Pose>[] = [
+  // 1. Eligen el lugar.
   { t: 0, ...atTable(TEEN_HOME, teen) },
-  { t: 0.03, ...atTable(TEEN_HOME, teen) },
-  { t: 0.07, ...atTable(TEEN_HOME, teen, PHONE_T) },
-  { t: 0.1, ...flip(stand(TEEN_HOME, teen)) },
-  { t: 0.18, ...flip(stand(TEEN_HOME, teen)) },
-  { t: 0.2, ...stand(TEEN_HOME, teen) },
-  ...walk(TEEN_HOME, BED_X, 0.2, 0.4, 6, teen),
-  { t: 0.4, ...stand(BED_X, teen) },
-  { t: 0.42, ...flip(stand(BED_X, teen)) },
-  { t: 0.43, ...halfSit(BED_X, teen, 0.4) },
-  { t: 0.44, ...halfSit(BED_X, teen, 1) },
-  { t: 0.455, ...seated, head: 0, la: [-30, -70], ra: [-20, -60] },
-  { t: 0.48, ...seated },
-  { t: 0.62, ...seated, head: 16 },
-  { t: 0.76, ...seated },
-  { t: 0.775, ...halfSit(BED_X, teen, 1) },
-  { t: 0.785, ...halfSit(BED_X, teen, 0.4) },
-  { t: 0.795, ...flip(stand(BED_X, teen)) },
-  ...walk(BED_X, TEEN_HOME, 0.795, 0.95, 6, teen),
-  { t: 0.95, ...flip(stand(TEEN_HOME, teen)) },
-  { t: 0.975, ...atTable(TEEN_HOME, teen, PHONE_T) },
+  { t: s(1.2), ...atTable(TEEN_HOME, teen), head: -14 },
+  { t: s(1.8), ...atTable(TEEN_HOME, teen) },
+  { t: s(2.4), ...atTable(TEEN_HOME, teen), head: -14 },
+  { t: s(3.2), ...atTable(TEEN_HOME, teen) },
+  // 2. Acuerdan la hora y chocan las manos.
+  { t: s(3.8), ...teenFace, head: 6 },
+  { t: s(4.8), ...teenFive },
+  {
+    t: s(5.3),
+    ...teenFive,
+    la: ik(skeleton(teenFace, teen).neck, [FIVE[0] - 2, FIVE[1] - 2], teen, 1),
+  },
+  { t: s(5.8), ...teenFace, head: -6 },
+  { t: s(6.6), ...atTable(TEEN_HOME, teen) },
+  // 3. Deja el celular cargando.
+  { t: s(7.3), ...atTable(TEEN_HOME, teen) },
+  { t: s(7.8), ...atTable(TEEN_HOME, teen, PHONE_T) },
+  { t: s(8.2), ...flip(stand(TEEN_HOME, teen)) },
+  { t: s(10.4), ...flip(stand(TEEN_HOME, teen)) },
+  // Va al cuarto.
+  { t: s(10.7), ...stand(TEEN_HOME, teen) },
+  ...walk(TEEN_HOME, ALARM_SPOT, 10.7, 13.0, 8, teen),
+  { t: s(13.0), ...alarmBase },
+  // 4. Pone el despertador.
+  { t: s(13.5), ...setAlarm(0) },
+  { t: s(14.0), ...setAlarm(-1.5) },
+  { t: s(14.5), ...setAlarm(0) },
+  { t: s(15.0), ...setAlarm(-1.5) },
+  { t: s(15.5), ...setAlarm(0) },
+  { t: s(16.0), ...alarmBase },
+  // Se sienta en la cama.
+  { t: s(16.3), ...flip(stand(ALARM_SPOT, teen)) },
+  ...walk(ALARM_SPOT, BED_X, 16.3, 17.2, 3, teen),
+  { t: s(17.2), ...flip(stand(BED_X, teen)) },
+  { t: s(17.35), ...halfSit(BED_X, teen, 0.4) },
+  { t: s(17.5), ...halfSit(BED_X, teen, 1) },
+  { t: s(17.7), ...seated, head: 0, la: [-30, -70], ra: [-20, -60] },
+  // 5. Lee antes de dormir.
+  { t: s(18.0), ...seated },
+  { t: s(19.8), ...seated, head: 16 },
+  { t: s(21.6), ...seated },
+  // A la mañana suena el despertador: se levanta y va a buscar el celular.
+  { t: s(22.4), ...seated, head: -4 },
+  { t: s(22.6), ...halfSit(BED_X, teen, 1) },
+  { t: s(22.75), ...halfSit(BED_X, teen, 0.4) },
+  { t: s(22.9), ...flip(stand(BED_X, teen)) },
+  ...walk(BED_X, TEEN_HOME, 22.9, 25.0, 6, teen),
+  { t: s(25.0), ...flip(stand(TEEN_HOME, teen)) },
+  { t: s(25.4), ...atTable(TEEN_HOME, teen, PHONE_T) },
 ];
 
 // ── Adulto ──
 const waveArm = (ra: Limb): Pose => ({ ...stand(DOOR), head: 8, ra });
 const adultFrames: Keyframe<Pose>[] = [
+  // 1. Da un paso atrás y señala la mesita.
   { t: 0, ...atTable(ADULT_HOME, 1) },
-  { t: 0.09, ...atTable(ADULT_HOME, 1) },
-  { t: 0.13, ...atTable(ADULT_HOME, 1, PHONE_A) },
-  { t: 0.16, ...flip(stand(ADULT_HOME)) },
-  { t: 0.22, ...stand(ADULT_HOME) },
-  ...walk(ADULT_HOME, DOOR, 0.22, 0.38, 3, 1),
-  { t: 0.38, ...stand(DOOR) },
-  { t: 0.47, ...stand(DOOR), head: 8 },
-  { t: 0.5, ...waveArm([140, 170]) },
-  { t: 0.53, ...waveArm([125, 150]) },
-  { t: 0.56, ...waveArm([140, 170]) },
-  { t: 0.59, ...waveArm([125, 150]) },
-  { t: 0.63, ...stand(DOOR), head: 8 },
-  { t: 0.8, ...stand(DOOR) },
-  { t: 0.82, ...flip(stand(DOOR)) },
-  ...walk(DOOR, ADULT_HOME, 0.82, 0.93, 3, 1),
-  { t: 0.93, ...flip(stand(ADULT_HOME)) },
-  { t: 0.97, ...atTable(ADULT_HOME, 1, PHONE_A) },
+  { t: s(0.3), ...flip(walkA(71)) },
+  { t: s(0.6), ...atTable(ADULT_BACK, 1) },
+  { t: s(1.0), ...adultPoint },
+  { t: s(1.8), ...adultPoint, la: [-75, -88] },
+  { t: s(2.6), ...adultPoint },
+  { t: s(3.1), ...atTable(ADULT_BACK, 1) },
+  // 2. Acuerdan la hora.
+  { t: s(3.8), ...adultFace, head: -10 },
+  { t: s(4.8), ...adultFive },
+  {
+    t: s(5.3),
+    ...adultFive,
+    la: ik(skeleton(adultFace, 1).neck, [FIVE[0] - 1, FIVE[1] - 2], 1, -1),
+  },
+  { t: s(5.8), ...adultFace },
+  { t: s(6.6), ...atTable(ADULT_BACK, 1) },
+  // 3. Deja su celular (adultos incluidos).
+  { t: s(7.6), ...atTable(ADULT_BACK, 1) },
+  { t: s(7.95), ...flip(walkB(71)) },
+  { t: s(8.3), ...atTable(ADULT_HOME, 1) },
+  { t: s(8.7), ...atTable(ADULT_HOME, 1, PHONE_A) },
+  { t: s(9.0), ...flip(stand(ADULT_HOME)) },
+  { t: s(10.4), ...flip(stand(ADULT_HOME)) },
+  // Va a la puerta del cuarto.
+  { t: s(10.9), ...stand(ADULT_HOME) },
+  ...walk(ADULT_HOME, DOOR, 10.9, 12.4, 3, 1),
+  { t: s(12.4), ...stand(DOOR) },
+  { t: s(17.6), ...stand(DOOR), head: 8 },
+  // 5. Buenas noches desde la puerta.
+  { t: s(18.0), ...waveArm([140, 170]) },
+  { t: s(18.4), ...waveArm([125, 150]) },
+  { t: s(18.8), ...waveArm([140, 170]) },
+  { t: s(19.2), ...waveArm([125, 150]) },
+  { t: s(19.7), ...stand(DOOR), head: 8 },
+  { t: s(22.9), ...stand(DOOR) },
+  { t: s(23.2), ...flip(stand(DOOR)) },
+  ...walk(DOOR, ADULT_HOME, 23.2, 24.7, 3, 1),
+  { t: s(24.7), ...flip(stand(ADULT_HOME)) },
+  { t: s(25.5), ...atTable(ADULT_HOME, 1, PHONE_A) },
 ];
 
 /** Un objeto que va en la mano derecha (o entre las dos), cuadro a cuadro. */
@@ -160,9 +247,11 @@ function carried(
   const n = Math.max(2, Math.round((to - from) / 0.004));
   return Array.from({ length: n + 1 }, (_, i) => {
     const t = from + ((to - from) * i) / n;
-    const s = skeleton(poseAt(frames, t), scale);
+    const sk = skeleton(poseAt(frames, t), scale);
     const p =
-      hand === 'both' ? [(s.handL[0] + s.handR[0]) / 2, (s.handL[1] + s.handR[1]) / 2] : s[hand];
+      hand === 'both'
+        ? [(sk.handL[0] + sk.handR[0]) / 2, (sk.handL[1] + sk.handR[1]) / 2]
+        : sk[hand];
     return { t, x: p[0]!, y: p[1]! + dy };
   });
 }
@@ -176,17 +265,17 @@ function phone(
   pick: number,
 ): ShapeElement[] {
   const motion: Keyframe<Partial<Motion>>[] = [
-    ...carried(frames, scale, 'handR', 0, put, 3),
-    { t: put + 0.005, x: on[0], y: on[1] },
-    { t: pick, x: on[0], y: on[1] },
-    ...carried(frames, scale, 'handR', pick + 0.005, 0.996, 3),
+    ...carried(frames, scale, 'handR', 0, s(put), 3),
+    { t: s(put + 0.1), x: on[0], y: on[1] },
+    { t: s(pick), x: on[0], y: on[1] },
+    ...carried(frames, scale, 'handR', s(pick + 0.1), 0.996, 3),
   ];
   const bolt: Keyframe<Partial<Motion>>[] = [
     { t: 0, x: on[0], y: 85, o: 0, s: 0.5 },
-    { t: put + 0.01, x: on[0], y: 85, o: 0, s: 0.5 },
-    { t: put + 0.04, x: on[0], y: 85, o: 1, s: 1 },
-    { t: pick - 0.03, x: on[0], y: 85, o: 1, s: 1 },
-    { t: pick - 0.01, x: on[0], y: 85, o: 0, s: 0.5 },
+    { t: s(put + 0.2), x: on[0], y: 85, o: 0, s: 0.5 },
+    { t: s(put + 0.9), x: on[0], y: 85, o: 1, s: 1 },
+    { t: s(pick - 0.6), x: on[0], y: 85, o: 1, s: 1 },
+    { t: s(pick - 0.2), x: on[0], y: 85, o: 0, s: 0.5 },
   ];
   return [
     { kind: 'rect', w: 5.5, h: 9.5, r: 1.2, fill: 'sky', stroke: 'night', sw: 1.4, frames: motion },
@@ -194,6 +283,7 @@ function phone(
   ];
 }
 
+/** Visible entre `from` y `to` (en segundos), con fundido de medio segundo. */
 const show = (
   x: number,
   y: number,
@@ -202,21 +292,61 @@ const show = (
   o = 1,
 ): Keyframe<Partial<Motion>>[] => [
   { t: 0, x, y, o: 0 },
-  { t: from, x, y, o: 0 },
-  { t: from + 0.03, x, y, o },
-  { t: to, x, y, o },
-  { t: to + 0.03, x, y, o: 0 },
+  { t: s(from), x, y, o: 0 },
+  { t: s(from + 0.5), x, y, o },
+  { t: s(to), x, y, o },
+  { t: s(to + 0.5), x, y, o: 0 },
 ];
 const day = (x: number, y: number): Keyframe<Partial<Motion>>[] =>
   show(x, y, NIGHT[0], NIGHT[1]).map((f) => ({ ...f, o: 1 - (f.o ?? 0) }));
 
+/** El despertador tiembla mientras suena. */
+const ringing = (x: number, y: number): Keyframe<Partial<Motion>>[] => {
+  const shake = (from: number, to: number) =>
+    Array.from({ length: Math.round((to - from) / 0.1) }, (_, i) => ({
+      t: s(from + i * 0.1),
+      x,
+      y,
+      rot: i % 2 ? -10 : 10,
+    }));
+  return [
+    { t: 0, x, y, rot: 0 },
+    { t: s(14.3), x, y, rot: 0 },
+    ...shake(14.4, 14.9),
+    { t: s(15.0), x, y, rot: 0 },
+    { t: s(21.9), x, y, rot: 0 },
+    ...shake(22.0, 22.9),
+    { t: s(23.0), x, y, rot: 0 },
+  ];
+};
+const ringLines = (x: number, y: number): Keyframe<Partial<Motion>>[] => [
+  { t: 0, x, y, o: 0 },
+  { t: s(14.3), x, y, o: 0 },
+  { t: s(14.4), x, y, o: 1 },
+  { t: s(14.9), x, y, o: 1 },
+  { t: s(15.0), x, y, o: 0 },
+  { t: s(21.9), x, y, o: 0 },
+  { t: s(22.0), x, y, o: 1 },
+  { t: s(22.9), x, y, o: 1 },
+  { t: s(23.0), x, y, o: 0 },
+];
+
 const moon = 'M1.5 -5 A5.5 5.5 0 1 0 1.5 5 A4 4 0 1 1 1.5 -5 Z';
 const openBook = 'M0 -4 L-7 -6 L-7 5 L0 7 L7 5 L7 -6 Z M0 -4 L0 7';
+const CLOCK = { x: 24, y: 38 };
 
 const scene: Scene = {
-  duration: 9000,
-  still: 0.62,
+  duration: DURATION,
+  still: 0.76,
   bg: 'sky',
+  // Eligen el lugar · acuerdan la hora · dejan los celulares · el despertador · leer en la cama.
+  chapters: [
+    { from: 0, to: s(3.4) },
+    { from: s(3.4), to: s(7.0) },
+    { from: s(7.0), to: s(10.4) },
+    { from: s(13.0), to: s(16.2) },
+    { from: s(17.8), to: s(21.6) },
+  ],
   elements: [
     // Ventana del cuarto: de día con sol, de noche con luna.
     {
@@ -245,6 +375,40 @@ const scene: Scene = {
       frames: [{ t: 0, x: DOOR, y: 103 }],
     },
     { kind: 'poly', points: '0,0 7,4 7,52 0,56', fill: 'wood', frames: [{ t: 0, x: 111, y: 75 }] },
+    // El estante con el despertador, sobre la cabecera.
+    { kind: 'rect', w: 22, h: 2.5, r: 1, fill: 'wood', frames: [{ t: 0, x: 177, y: 92.5 }] },
+    {
+      kind: 'path',
+      d: 'M-4 -3.5 L-6.5 -6 M4 -3.5 L6.5 -6 M-3 4 L-4 6 M3 4 L4 6',
+      fill: 'none',
+      stroke: 'night',
+      sw: 1.4,
+      frames: ringing(ALARM[0], ALARM[1]),
+    },
+    {
+      kind: 'circle',
+      r: 4.8,
+      fill: 'cream',
+      stroke: 'night',
+      sw: 1.3,
+      frames: ringing(ALARM[0], ALARM[1]),
+    },
+    {
+      kind: 'path',
+      d: 'M0 0 V-3 M0 0 L2.2 1',
+      fill: 'none',
+      stroke: 'night',
+      sw: 1,
+      frames: ringing(ALARM[0], ALARM[1]),
+    },
+    {
+      kind: 'path',
+      d: 'M-8 -3 L-11 -5 M8 -3 L11 -5 M-8.5 2 L-11.5 2.5 M8.5 2 L11.5 2.5',
+      fill: 'none',
+      stroke: 'coral',
+      sw: 1.5,
+      frames: ringLines(ALARM[0], ALARM[1]),
+    },
     // La cama, con almohada.
     { kind: 'rect', w: 4, h: 34, r: 2, fill: 'wood', frames: [{ t: 0, x: 186, y: 113 }] },
     { kind: 'rect', w: 64, h: 5, r: 2, fill: 'wood', frames: [{ t: 0, x: 154, y: 124.5 }] },
@@ -297,8 +461,60 @@ const scene: Scene = {
       sw: 1,
       frames: [{ t: 0, x: 14, y: 99 }],
     },
-    ...phone(teenFrames, teen, PHONE_T, 0.07, 0.975),
-    ...phone(adultFrames, 1, PHONE_A, 0.13, 0.965),
+    // El lugar elegido: un marco alrededor de la mesita y una tilde.
+    {
+      kind: 'rect',
+      w: 42,
+      h: 40,
+      r: 5,
+      fill: 'none',
+      stroke: 'sun',
+      sw: 2,
+      frames: show(27, 110, 0.6, 3.0),
+    },
+    {
+      kind: 'path',
+      d: 'M-4 0 L-1.2 3 L4.5 -3.5',
+      fill: 'none',
+      stroke: 'leaf',
+      sw: 2.2,
+      frames: show(27, 82, 1.0, 3.0),
+    },
+    // El reloj con la hora acordada.
+    {
+      kind: 'circle',
+      r: 8.5,
+      fill: 'cream',
+      stroke: 'muted',
+      sw: 1.5,
+      frames: show(CLOCK.x, CLOCK.y, 3.6, 10.2),
+    },
+    {
+      kind: 'path',
+      d: 'M0 0 V-6 M0 0 L-4.5 -2.6',
+      fill: 'none',
+      stroke: 'night',
+      sw: 1.4,
+      frames: show(CLOCK.x, CLOCK.y, 3.6, 10.2),
+    },
+    {
+      kind: 'text',
+      text: '22:00',
+      size: 8,
+      fill: 'muted',
+      frames: show(CLOCK.x, CLOCK.y + 19, 3.6, 10.2),
+    },
+    // Chispitas del choque de manos.
+    {
+      kind: 'path',
+      d: 'M-5 -3 L-8 -5 M0 -6 V-9 M5 -3 L8 -5',
+      fill: 'none',
+      stroke: 'sun',
+      sw: 1.4,
+      frames: show(FIVE[0], FIVE[1] - 3, 5.0, 5.6),
+    },
+    ...phone(teenFrames, teen, PHONE_T, 7.8, 25.4),
+    ...phone(adultFrames, 1, PHONE_A, 8.7, 25.5),
     { kind: 'figure', color: 'coral', frames: adultFrames },
     { kind: 'figure', color: 'violet', scale: teen, frames: teenFrames },
     // El libro del adolescente.
@@ -308,9 +524,9 @@ const scene: Scene = {
       fill: 'cream',
       stroke: 'violet',
       sw: 1.3,
-      frames: [
-        ...carried(teenFrames, teen, 'both', 0.46, 0.76, 1).map((f) => ({ ...f, s: 0.85, o: 1 })),
-      ].map((f, i, all) => (i === 0 || i === all.length - 1 ? { ...f, o: 0 } : f)),
+      frames: carried(teenFrames, teen, 'both', s(17.6), s(22.4), 1)
+        .map((f) => ({ ...f, s: 0.85, o: 1 }))
+        .map((f, i, all) => (i === 0 || i === all.length - 1 ? { ...f, o: 0 } : f)),
     },
     // La luz baja de la noche.
     {

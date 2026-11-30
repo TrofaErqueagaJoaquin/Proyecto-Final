@@ -1,8 +1,8 @@
 import type { Keyframe, Motion, Pose, Scene } from '../engine';
 import { sitChair, stand } from '../poses';
 
-// Contar lo cotidiano: un adulto lava un tomate y cuenta lo que hace; el bebé, en la sillita,
-// responde "¡agua!" y el adulto lo repite y lo amplía.
+// Contar lo cotidiano: un adulto lava un tomate y cuenta lo que hace; hace una pausa mirando al
+// bebé, que desde la sillita responde "¡agua!", y el adulto lo repite y lo amplía.
 const baby = 0.55;
 
 /** Globo de diálogo centrado en (0, 0), con la punta en (tx, ty). */
@@ -28,6 +28,10 @@ const washA: Pose = { ...stand(70), la: [-66, -34], ra: [-74, -11] };
 const washB: Pose = { ...stand(70), la: [-60, -30], ra: [-80, -16] };
 // Se vuelve hacia el bebé y le habla con la mano abierta (la otra sigue en la pileta).
 const talk: Pose = { ...stand(70), torso: 6, la: [-55, -52], ra: [70, 100] };
+// La pausa: deja de lavar y gira la cabeza hacia el bebé, esperando que responda.
+const listen: Pose = { ...washA, head: 14 };
+// Entre la pileta y la charla, la mano baja antes de cruzar (para no barrer el cuerpo).
+const between: Pose = { ...stand(70), torso: 3, la: [-60, -42], ra: [8, 40], head: 8 };
 
 // Bebé sentado mirando a la izquierda, con las manos en la bandeja.
 const seated: Pose = {
@@ -43,9 +47,15 @@ const excited: Pose = { ...seated, la: [-140, -160], ra: [-110, -130] };
 const tomato = (t: number, x: number, y: number): Keyframe<Partial<Motion>> => ({ t, x, y });
 
 const scene: Scene = {
-  duration: 8000,
+  duration: 13000,
   still: 0.66,
   bg: 'coral',
+  // Cuenta lo que hace · hace una pausa y el bebé responde · repite y amplía.
+  chapters: [
+    { from: 0, to: 0.335 },
+    { from: 0.335, to: 0.555 },
+    { from: 0.555, to: 0.86 },
+  ],
   elements: [
     // Mesada con la canilla y el chorro de agua.
     { kind: 'rect', w: 46, h: 35, r: 2, fill: 'wood', frames: [{ t: 0, x: 35, y: 112.5 }] },
@@ -82,10 +92,13 @@ const scene: Scene = {
         { t: 0.16, ...washA },
         { t: 0.24, ...washB },
         { t: 0.32, ...washA },
-        { t: 0.46, ...washA },
+        { t: 0.37, ...listen },
+        { t: 0.47, ...listen },
+        { t: 0.505, ...between },
         { t: 0.54, ...talk },
         { t: 0.66, ...talk, ra: [80, 110] },
         { t: 0.8, ...talk },
+        { t: 0.85, ...between },
         { t: 0.9, ...washB },
       ],
     },

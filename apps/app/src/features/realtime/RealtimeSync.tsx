@@ -7,16 +7,19 @@ import { useActiveFamily } from '@/features/families/queries';
 import { supabase } from '@/lib/supabase';
 
 import {
-  CATALOG_TABLES,
+  CATALOG_EVENTS_TABLE,
   FAMILY_ID_TABLES,
   FAMILY_TABLES,
   createInvalidationBatcher,
+  isCatalogKind,
+  keysForCatalogEvent,
   keysForTable,
-  type RealtimeTable,
+  type FamilyTable,
 } from './invalidation';
 
-// Cambios en vivo (ADR-039): escucha Supabase Realtime y refresca solo las consultas afectadas.
-// No muestra nada. Si la conexión falla, la app sigue igual (refresca al volver o al reintentar).
+// Cambios en vivo (ADR-039 y ADR-040): escucha Supabase Realtime y refresca solo las consultas
+// afectadas. No muestra nada. Si la conexión falla, la app sigue igual (refresca al volver a la
+// pantalla, al deslizar para actualizar o al reintentar).
 
 function removeChannel(channel: RealtimeChannel | null) {
   if (channel) void supabase.removeChannel(channel).catch(() => undefined);
@@ -33,19 +36,35 @@ export function RealtimeSync() {
     void queryClient.invalidateQueries({ queryKey });
   });
 
+  // La familia activa, para las señales del catálogo (el canal no se rehace al cambiarla).
+  const familyIdRef = useRef(familyId);
+  useEffect(() => {
+    familyIdRef.current = familyId;
+  }, [familyId]);
+
   useEffect(() => () => batcherRef.current?.cancel(), []);
 
-  // Catálogo: siempre (anon también).
+  // Catálogo: siempre (anon también). Escucha las señales de catalog_events (ADR-040) y no las
+  // tablas del catálogo: por RLS, una actividad que se oculta no le avisa a quien ya no la ve.
   useEffect(() => {
     let channel: RealtimeChannel | null = null;
+    let joined = false;
     try {
       channel = supabase.channel('catalogo');
-      for (const table of CATALOG_TABLES) {
-        channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
-          batcherRef.current?.push(keysForTable(table, null));
-        });
-      }
-      channel.subscribe();
+      channel.on<{ kind?: unknown }>(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: CATALOG_EVENTS_TABLE },
+        (payload) => {
+          const kind = isCatalogKind(payload.new.kind) ? payload.new.kind : null;
+          batcherRef.current?.push(keysForCatalogEvent(kind, familyIdRef.current));
+        },
+      );
+      channel.subscribe((status) => {
+        if (status !== 'SUBSCRIBED') return;
+        // Al reconectarse pudo perderse alguna señal: se refresca todo el catálogo.
+        if (joined) batcherRef.current?.push(keysForCatalogEvent(null, familyIdRef.current));
+        joined = true;
+      });
     } catch {
       // Sin Realtime la app funciona igual.
     }
@@ -56,7 +75,7 @@ export function RealtimeSync() {
   useEffect(() => {
     if (familyId === null) return;
     let channel: RealtimeChannel | null = null;
-    const onChange = (table: RealtimeTable) => () => {
+    const onChange = (table: FamilyTable) => () => {
       batcherRef.current?.push(keysForTable(table, familyId));
     };
     try {

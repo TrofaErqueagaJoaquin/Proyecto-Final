@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
+  RefreshControl,
   ScrollView,
   View,
   type ScrollViewInstance,
@@ -49,6 +50,7 @@ export function Screen({
   scroll = true,
   edges = ['top', 'bottom'],
   scrollKey,
+  refresh,
 }: {
   children: ReactNode;
   maxWidth?: number;
@@ -59,8 +61,11 @@ export function Screen({
    * ve desde el principio y no desde donde estaba el botón "Siguiente".
    */
   scrollKey?: string | number;
+  /** "Deslizar para actualizar" (en el celular): tirar hacia abajo desde arriba de todo. */
+  refresh?: { refreshing: boolean; onRefresh: () => void };
 }) {
   const styles = useStyles();
+  const { colors } = useTheme();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const firstKey = useRef(scrollKey);
   useEffect(() => {
@@ -90,6 +95,17 @@ export function Screen({
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode={ios ? 'interactive' : 'on-drag'}
             automaticallyAdjustKeyboardInsets={ios}
+            refreshControl={
+              refresh ? (
+                <RefreshControl
+                  refreshing={refresh.refreshing}
+                  onRefresh={refresh.onRefresh}
+                  tintColor={colors.primary}
+                  colors={[colors.primary]}
+                  progressBackgroundColor={colors.surface}
+                />
+              ) : undefined
+            }
           >
             {content}
           </ScrollView>

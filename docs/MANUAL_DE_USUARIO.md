@@ -302,15 +302,15 @@ Requiere un rol administrativo y la **verificación en dos pasos** activa. Se en
 → Ir a: Administración** (una cuenta sin familia entra directo). Si falta la verificación, la app
 lleva a **Mi cuenta** para activarla. Cada rol ve solo sus secciones, y **Mi cuenta** siempre está:
 
-| Sección            | Qué se hace                                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Resumen**        | Pendientes y gasto del mes                                                                                         |
-| **Verificaciones** | Revisar matrículas con la lista de control y **Aprobar**, **Pedir información** o **Rechazar**                     |
-| **Usuarios**       | Buscar cuentas y asignar o quitar roles (con confirmación)                                                         |
-| **Contenidos**     | Cargar actividades, fichas y fuentes nuevas (sección 6), y publicar o archivar fichas, actividades y cuestionarios |
-| **Auditoría**      | Quién hizo qué y cuándo, filtrado por acción y período, sin el contenido                                           |
-| **Uso de la IA**   | Gasto del asistente en el mes y el tope                                                                            |
-| **Configuración**  | Activar o pausar el asistente (pausarlo pide confirmación) y ajustar sus límites                                   |
+| Sección            | Qué se hace                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| **Resumen**        | Pendientes y gasto del mes                                                                                               |
+| **Verificaciones** | Revisar matrículas con la lista de control y **Aprobar**, **Pedir información** o **Rechazar**                           |
+| **Usuarios**       | Buscar cuentas y asignar o quitar roles (con confirmación)                                                               |
+| **Contenidos**     | Cargar actividades, fichas y fuentes nuevas (sección 6); publicar, ocultar o eliminar lo cargado; publicar cuestionarios |
+| **Auditoría**      | Quién hizo qué y cuándo, filtrado por acción y período, sin el contenido                                                 |
+| **Uso de la IA**   | Gasto del asistente en el mes y el tope                                                                                  |
+| **Configuración**  | Activar o pausar el asistente (pausarlo pide confirmación) y ajustar sus límites                                         |
 
 **Verificar una matrícula:** **Aprobar** se habilita al marcar las tres casillas de control. Para
 **Pedir información** o **Rechazar** hay que escribir la **Nota para el profesional** (por ejemplo,
@@ -357,7 +357,8 @@ Si falta algo, el formulario marca el campo y avisa "Revisá lo marcado arriba".
 mitad, pregunta **¿Salir sin guardar?**.
 
 **¿Dónde aparece?** En **Actividades**, que se ordena por nombre: "AAA" queda primera. Si otro
-dispositivo ya tenía la lista abierta, aparece sola en unos segundos.
+dispositivo ya tenía la lista abierta, aparece sola en el momento (y desaparece igual si la
+ocultás o la eliminás).
 
 ### Cargar una ficha
 
@@ -375,29 +376,48 @@ dispositivo ya tenía la lista abierta, aparece sola en unos segundos.
    **Año**, el **Tipo** y la **Confianza**.
 3. Tocá **Guardar fuente**. Ya se puede citar; queda **Sin verificar** hasta que alguien la revise.
 
-### Publicar, archivar y la marca "Del panel"
+### Publicar, ocultar y eliminar
 
 - En **Contenidos**, elegí la sección: **Actividades**, **Fichas**, **Fuentes** o **Cuestionarios**.
-- Lo cargado desde el panel lleva la marca **Del panel**. Lo del repositorio se carga con
-  `pnpm content:sync`, que no toca lo del panel.
-- Cada fila tiene los botones que corresponden a su estado: **Enviar a revisión**, **Volver a
-  borrador**, **Publicar** y **Archivar** (publicar y archivar, solo con permiso de publicación).
-  Archivar la saca de la vista de las familias.
-- Todavía no se puede editar lo ya cargado: si hay un error, archivalo y cargalo de nuevo.
+  **Buscar** filtra por nombre.
+- Cada fila muestra su estado (**Publicada**, **Sin publicar**, **Para revisar** u **Oculta**) y sus
+  botones a la vista:
+  - **Publicar**: la ven las familias.
+  - **Pedir que la publiquen** (solo con el rol de edición): queda **Para revisar**.
+  - **Ver en la app** (en las publicadas): la abre como la ve una familia.
+  - **Ocultar** (en las publicadas): no pregunta. Se oculta en el momento y la fila muestra
+    **Quedó oculta** con **Deshacer** durante unos segundos (**Deshacer** la vuelve a publicar).
+    Después, se vuelve a mostrar con **Publicar**.
+  - **Eliminar** (solo lo cargado desde el panel): pregunta **¿Eliminar?** ahí mismo. Con **Sí,
+    eliminar**, la fila dice qué pasó:
+    - **Eliminada. Ya no está en la app.**
+    - **Ya la usó una familia: quedó oculta.** Si una familia la hizo, la tiene en su plan o se la
+      recomendamos, no se borra (para no romper su historial): queda oculta y nadie más la ve.
+    - En **Fuentes**: si la cita una actividad o una ficha, no se puede eliminar.
+- Publicar, ocultar o eliminar se ve **en el momento** en cualquier dispositivo que tenga abierta la
+  lista de **Actividades** o de **Situaciones**, sin salir ni recargar. Si alguien la tenía abierta
+  en una ventana, la ventana avisa que ya no la encuentra; se cierra con la cruz.
+- Si un celular estuvo sin conexión, la lista se pone al día al volver a esa pantalla o al
+  **deslizarla hacia abajo** desde arriba de todo.
+- Lo del repositorio se carga con `pnpm content:sync` y no se elimina desde el panel: se oculta.
+  Para borrar algo a mano, ver "Borrar algo a mano desde Supabase" en `docs/setup/DEMO.md`.
+- Todavía no se puede editar lo ya cargado: si hay un error, eliminalo y cargalo de nuevo.
 
 ## 7. Problemas frecuentes
 
-| Qué pasa                                 | Qué hacer                                                                                   |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------- |
-| "Parece que no hay internet…"            | Revisá la conexión y tocá **Reintentar**                                                    |
-| "La sesión no es válida o venció"        | Tocá **Ingresar de nuevo**                                                                  |
-| No llega el correo de confirmación       | Revisá spam o promociones, o tocá **Reenviar el correo**                                    |
-| No sé cómo salir o cambiar de espacio    | **Mi cuenta**: arriba están **Ir a:** y **Cerrar sesión**                                   |
-| "No encontramos esta página"             | Tocá el botón de Brote para volver al inicio o a tu espacio                                 |
-| "El asistente está en pausa"             | Se alcanzó el tope de gasto del mes; la biblioteca sigue disponible                         |
-| "Llegaste al máximo de preguntas de hoy" | El asistente tiene un límite diario; al otro día podés seguir                               |
-| No veo **Chequeos** ni **Asistente**     | El rol cuidador/a no los ve; pedile a un responsable que cambie tu rol                      |
-| La administración pide un código         | Activá la verificación en dos pasos en **Mi cuenta → Opciones avanzadas**                   |
-| Mi matrícula dice **Falta información**  | Leé la nota en **Mi ficha** y tocá **Corregir y reenviar**                                  |
-| Cargué una actividad y no aparece        | Fijate en **Contenidos** que diga **Publicado** (no **Borrador**): aparece sola en segundos |
-| No veo **Hacer más tarde**               | Lo usan los responsables de la familia; la cuidadora solo marca **Realizado**               |
+| Qué pasa                                      | Qué hacer                                                                              |
+| --------------------------------------------- | -------------------------------------------------------------------------------------- |
+| "Parece que no hay internet…"                 | Revisá la conexión y tocá **Reintentar**                                               |
+| "La sesión no es válida o venció"             | Tocá **Ingresar de nuevo**                                                             |
+| No llega el correo de confirmación            | Revisá spam o promociones, o tocá **Reenviar el correo**                               |
+| No sé cómo salir o cambiar de espacio         | **Mi cuenta**: arriba están **Ir a:** y **Cerrar sesión**                              |
+| "No encontramos esta página"                  | Tocá el botón de Brote para volver al inicio o a tu espacio                            |
+| "El asistente está en pausa"                  | Se alcanzó el tope de gasto del mes; la biblioteca sigue disponible                    |
+| "Llegaste al máximo de preguntas de hoy"      | El asistente tiene un límite diario; al otro día podés seguir                          |
+| No veo **Chequeos** ni **Asistente**          | El rol cuidador/a no los ve; pedile a un responsable que cambie tu rol                 |
+| La administración pide un código              | Activá la verificación en dos pasos en **Mi cuenta → Opciones avanzadas**              |
+| Mi matrícula dice **Falta información**       | Leé la nota en **Mi ficha** y tocá **Corregir y reenviar**                             |
+| Cargué una actividad y no aparece             | Fijate en **Contenidos** que diga **Publicada** (no **Sin publicar**): aparece sola    |
+| Oculté algo y en otro celular se sigue viendo | Deslizá la lista hacia abajo para actualizarla (o salí y volvé a entrar a la pantalla) |
+| No sé cómo borrar algo que cargué             | **Contenidos** → buscalo → **Eliminar** → **Sí, eliminar**                             |
+| No veo **Hacer más tarde**                    | Lo usan los responsables de la familia; la cuidadora solo marca **Realizado**          |

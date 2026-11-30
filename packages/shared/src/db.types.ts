@@ -733,6 +733,24 @@ export type Database = {
           },
         ]
       }
+      catalog_events: {
+        Row: {
+          changed_at: string
+          id: number
+          kind: string
+        }
+        Insert: {
+          changed_at?: string
+          id?: never
+          kind: string
+        }
+        Update: {
+          changed_at?: string
+          id?: never
+          kind?: string
+        }
+        Relationships: []
+      }
       consents: {
         Row: {
           family_id: string | null
@@ -2411,6 +2429,10 @@ export type Database = {
       admin_create_activity: { Args: { p: Json }; Returns: Json }
       admin_create_content_item: { Args: { p: Json }; Returns: Json }
       admin_create_source: { Args: { p: Json }; Returns: Json }
+      admin_delete_content: {
+        Args: { p_id: string; p_kind: string }
+        Returns: Json
+      }
       admin_list_users: {
         Args: { p_search?: string }
         Returns: {

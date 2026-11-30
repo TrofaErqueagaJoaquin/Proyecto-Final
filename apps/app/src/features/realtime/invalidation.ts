@@ -1,10 +1,21 @@
 import type { QueryKey } from '@tanstack/react-query';
 
-// Qué consultas refrescar ante un cambio en vivo (ADR-039). Es lógica pura: RealtimeSync la usa
-// con lo que llega de Supabase Realtime y las pruebas la ejercitan sin red.
+// Qué consultas refrescar ante un cambio en vivo (ADR-039 y ADR-040). Es lógica pura:
+// RealtimeSync la usa con lo que llega de Supabase Realtime y las pruebas la ejercitan sin red.
 
-/** Catálogo publicado: se escucha siempre, con o sin sesión (RLS: anon ve solo lo publicado). */
-export const CATALOG_TABLES = ['activities', 'content_items'] as const;
+/**
+ * Señales de cambios del catálogo (ADR-040). Realtime respeta RLS y no avisa a una familia cuando
+ * una actividad se oculta (la fila nueva ya no la puede leer), así que el catálogo no se escucha
+ * directo: la base deja una señal sin datos (solo el tipo) que todos pueden leer.
+ */
+export const CATALOG_EVENTS_TABLE = 'catalog_events';
+
+export const CATALOG_KINDS = ['activity', 'content', 'source'] as const;
+export type CatalogKind = (typeof CATALOG_KINDS)[number];
+
+export function isCatalogKind(value: unknown): value is CatalogKind {
+  return CATALOG_KINDS.some((kind) => kind === value);
+}
 
 /** Lo que comparte una familia: se escucha solo con sesión y para la familia activa. */
 export const FAMILY_TABLES = [
@@ -17,9 +28,7 @@ export const FAMILY_TABLES = [
   'goal_progress_entries',
 ] as const;
 
-export type CatalogTable = (typeof CATALOG_TABLES)[number];
 export type FamilyTable = (typeof FAMILY_TABLES)[number];
-export type RealtimeTable = CatalogTable | FamilyTable;
 
 /** Tablas de familia con columna family_id: se filtran en el servidor por la familia activa. */
 export const FAMILY_ID_TABLES: ReadonlySet<FamilyTable> = new Set<FamilyTable>([
@@ -31,18 +40,39 @@ export const FAMILY_ID_TABLES: ReadonlySet<FamilyTable> = new Set<FamilyTable>([
 ]);
 
 /**
- * Prefijos de queryKey a invalidar cuando cambia `table`. TanStack Query invalida por prefijo,
- * así que ['plans', id] alcanza a todas las semanas de esa familia. Sin familia activa, los
- * cambios de familia no invalidan nada.
+ * Prefijos de queryKey a invalidar ante una señal del catálogo. Con un tipo desconocido (o al
+ * reconectarse, cuando pudo perderse alguna señal) se invalida todo el catálogo. La familia activa
+ * suma su lista "Para hacer", que muestra datos de las actividades.
  */
-export function keysForTable(table: RealtimeTable, familyId: string | null): QueryKey[] {
-  switch (table) {
-    case 'activities':
+export function keysForCatalogEvent(kind: CatalogKind | null, familyId: string | null): QueryKey[] {
+  switch (kind) {
+    case 'activity':
       // Lista y detalle; el plan muestra datos de la actividad; el panel lista su estado.
-      return [['activities'], ['plans'], ['admin', 'content']];
-    case 'content_items':
+      return [
+        ['activities'],
+        ['plans'],
+        ['admin', 'content'],
+        ...(familyId === null ? [] : [['family', familyId, 'saved']]),
+      ];
+    case 'content':
+      // Listas y fichas de la biblioteca (con sus fuentes); el panel lista su estado.
       return [['library'], ['admin', 'content']];
+    case 'source':
+      return [
+        ['library', 'sources'],
+        ['admin', 'sources'],
+      ];
+    case null:
+      return mergeKeys(CATALOG_KINDS.flatMap((each) => keysForCatalogEvent(each, familyId)));
   }
+}
+
+/**
+ * Prefijos de queryKey a invalidar cuando cambia una tabla de la familia. TanStack Query invalida
+ * por prefijo, así que ['plans', id] alcanza a todas las semanas de esa familia. Sin familia
+ * activa, no invalidan nada.
+ */
+export function keysForTable(table: FamilyTable, familyId: string | null): QueryKey[] {
   if (familyId === null) return [];
   switch (table) {
     case 'family_plans':

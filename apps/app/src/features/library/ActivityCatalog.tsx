@@ -7,6 +7,7 @@ import { Pressable, View } from 'react-native';
 
 import { BroteEmptyState } from '@/features/brote/Brote';
 import { useActiveFamily, useMembers } from '@/features/families/queries';
+import { useListRefresh } from '@/features/realtime/useListRefresh';
 import {
   Button,
   Card,
@@ -103,6 +104,8 @@ export function ActivityCatalog({
   const { colors } = useTheme();
   const activities = useActivities();
   const categories = useCategories();
+  // Además de los cambios en vivo: al volver a la pantalla y al deslizar hacia abajo (ADR-040).
+  const refresh = useListRefresh(activities.refetch);
   const { etapa } = useLocalSearchParams<{ etapa?: string }>();
   const paramStage = isStage(etapa) ? etapa : null;
   const youngest = useYoungestKid(kidFilter);
@@ -135,7 +138,7 @@ export function ActivityCatalog({
   const active = activeFilterCount(filters);
 
   return (
-    <Screen edges={edges} maxWidth={960}>
+    <Screen edges={edges} maxWidth={960} refresh={refresh}>
       <Text variant="title">Actividades</Text>
       <Text tone="muted">Tocá una para ver cómo se hace.</Text>
 

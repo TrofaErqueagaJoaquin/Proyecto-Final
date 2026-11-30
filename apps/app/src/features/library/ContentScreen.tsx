@@ -111,11 +111,20 @@ export function ContentBody({
   );
 }
 
-function ContentDetail({ slug }: { slug: string }) {
+function ContentDetail({ slug, onClose }: { slug: string; onClose: () => void }) {
   const item = useContentItem(slug);
   if (item.isPending) return <Skeleton height={240} />;
   if (item.isError) return <ErrorState error={item.error} onRetry={() => void item.refetch()} />;
-  if (!item.data) return <BroteEmptyState title="No encontramos este contenido" />;
+  // También si la ocultan mientras está abierta: llega el cambio en vivo y queda sin datos.
+  if (!item.data) {
+    return (
+      <BroteEmptyState
+        title="Esta ficha ya no está disponible"
+        description="La sacaron de la biblioteca."
+        action={<Button label="Cerrar" variant="secondary" onPress={onClose} />}
+      />
+    );
+  }
   return <ContentBody content={item.data} />;
 }
 
@@ -135,7 +144,7 @@ export function ContentSheet({
   const visible = useOverlayTurn(`ficha-${id}`, item !== null);
   return (
     <Sheet visible={visible} title={shown?.title} onClose={onClose}>
-      {shown ? <ContentDetail slug={shown.slug} /> : null}
+      {shown ? <ContentDetail slug={shown.slug} onClose={onClose} /> : null}
     </Sheet>
   );
 }
