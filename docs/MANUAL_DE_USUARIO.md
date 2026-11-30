@@ -43,6 +43,30 @@ causa o propuesta del proyecto) y sus fuentes.
 Si una dirección no existe, aparece Brote con **No encontramos esta página** y un botón para volver
 (**Ir al inicio** o **Ir a mi espacio**).
 
+### Hagámoslo ahora
+
+En el detalle de una actividad, tocá **Empezar**. Se abre a pantalla completa y muestra **un paso
+por vez**, en letra grande: arriba la animación, el número de paso con una barra de avance, el texto
+del paso y Brote dando ánimo. Pasá con **Siguiente** y **Atrás**.
+
+- **Reloj (opcional):** **Prender reloj** cuenta los minutos de la actividad; **Pausar** y
+  **Seguir**. Al terminar no hay alarma: solo un aviso tranquilo (y una campanita si el sonido está
+  prendido).
+- La pantalla no se apaga mientras está abierto.
+- La **X** de arriba sale. Si ya empezaron, pregunta **¿Salir de la actividad?** (**Seguir** o
+  **Salir**).
+- Al terminar el último paso aparece **¡Lo hicieron!**. Con cuenta, **Marcar como realizada** pide
+  quiénes participaron y cómo les fue (si vino del plan, completa ese día). Sin cuenta, ofrece
+  **Crear cuenta gratis**.
+
+### Brote lee en voz alta
+
+El botón del **parlante** lee en voz alta, en castellano: el paso actual en **Hagámoslo ahora**, el
+resumen y los pasos en el detalle de una actividad, y la ficha completa (título, resumen y texto)
+en etapas, situaciones y **Cuándo consultar**. Tocalo otra vez (**Parar**) para cortar. También se
+corta solo al cambiar de paso, cerrar la ventana o salir. En el iPhone, con el modo silencio
+activado no se escucha.
+
 ## 2. Crear una cuenta, ingresar y salir
 
 1. Tocá **Crear una cuenta gratis**.

@@ -1,11 +1,22 @@
 import { COST_LABELS, SPACE_LABELS } from '@crecer/shared';
-import { CalendarHeart, Clock, PackageOpen, Wallet, type LucideIcon } from 'lucide-react-native';
+import { router, type Href } from 'expo-router';
+import {
+  CalendarHeart,
+  Clock,
+  PackageOpen,
+  Play,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { useWindowDimensions, View } from 'react-native';
 
 import { ActivityScene, sceneFor } from '@/features/animations';
 import { BroteEmptyState } from '@/features/brote/Brote';
+import { SpeakButton } from '@/features/speech/SpeakButton';
+import { speechOf } from '@/features/speech/text';
 import {
   Banner,
+  Button,
   Disclosure,
   ErrorState,
   EvidenceChip,
@@ -40,6 +51,7 @@ const useStyles = makeStyles((t) => ({
   },
   steps: { gap: t.space.md },
   step: { flexDirection: 'row', gap: t.space.md, alignItems: 'flex-start' },
+  summaryRow: { flexDirection: 'row', alignItems: 'flex-start', gap: t.space.md },
   num: {
     width: 36,
     height: 36,
@@ -100,7 +112,20 @@ export function ActivityDetail({
         playing
         label={`Animación: ${a.title}`}
       />
-      <Text variant="subheading">{a.summary}</Text>
+      <View style={styles.summaryRow}>
+        <Text variant="subheading" style={{ flex: 1 }}>
+          {a.summary}
+        </Text>
+        <SpeakButton
+          text={() =>
+            speechOf([
+              a.title,
+              a.summary,
+              ...a.activity_steps.map((s) => `Paso ${String(s.position)}. ${s.body}`),
+            ])
+          }
+        />
+      </View>
       <View style={styles.facts}>
         <Fact icon={Clock} label={`${String(a.duration_min)} min`} />
         <Fact icon={CalendarHeart} label={ageRange(a.age_min_months, a.age_max_months)} />
@@ -111,6 +136,17 @@ export function ActivityDetail({
         <Fact icon={Wallet} label={COST_LABELS[a.cost_level as keyof typeof COST_LABELS]} />
         {a.materials.length === 0 ? <Fact icon={PackageOpen} label="Sin materiales" /> : null}
       </View>
+
+      {/* "Hagámoslo ahora": la actividad a pantalla completa, paso por paso. */}
+      <Button
+        label="Empezar"
+        icon={Play}
+        fullWidth
+        onPress={() => {
+          const item = planItemId ? `?item=${encodeURIComponent(planItemId)}` : '';
+          router.push(`/hacer/${a.slug}${item}` as Href);
+        }}
+      />
 
       <FamilyActivityActions
         activityId={a.id}

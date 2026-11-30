@@ -169,8 +169,10 @@ export function FamilyActivityActions({
 
   return (
     <View style={{ gap: 10 }}>
+      {/* Secundario: el principal del detalle es "Empezar". */}
       <Button
         label="Realizado"
+        variant="secondary"
         icon={CircleCheck}
         fullWidth
         onPress={() => {
